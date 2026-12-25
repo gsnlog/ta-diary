@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102d50">
+<title>TA &amp; Diary · Southern Railway</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="stylesheet" href="./vendor/icons.css">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="bar">
+ <div class="wrap">
+  <div class="brand"><img src="./icons/icon-192.png" width="38" height="38" alt="">TA &amp; Diary</div>
+  <nav aria-label="Workspace">
+   <button data-action="diary"><i class="bi bi-journal-text"></i>Weekly Diary</button>
+   <button data-action="ta"><i class="bi bi-receipt"></i>TA Journal</button>
+  </nav>
+  <div class="tools">
+   <button data-action="backup" aria-label="Backup and sync" title="Backup and sync"><i class="bi bi-cloud-arrow-up"></i><span>Backup &amp; sync</span></button>
+   <button data-action="install" aria-label="Install app" title="Install app"><i class="bi bi-download"></i><span>Install app</span></button>
+   <button data-action="profile" aria-label="TA profile" title="TA profile"><i class="bi bi-person-circle"></i></button>
+  </div>
+ </div>
+</header>
+<main class="wrap" id="app"><p>Loading diary…</p></main>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<div id="notice" role="status"></div>
+<div id="paper"></div>
+<noscript>Enable JavaScript to use TA &amp; Diary.</noscript>
+</body>
+</html>

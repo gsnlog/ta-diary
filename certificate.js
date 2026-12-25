@@ -1,0 +1,6 @@
+export const certificates = [
+  "यदि सड़क यात्रा आदि के लिए खर्च किया है तो उनके दावे के लिए पिछले पृष्ठ में विवरण देना है।\nIf there is claim for Travel expenses for road journey etc., details should be furnished overleaf.",
+  "प्रमाणित किया जाता है कि कर्मचारी ने डयूटी का दौरा ऊपर व पीछे उल्लिखित प्रकार किया है, जिसमें डयूटी के कारण जिन तारीखों को ठहरना अपेक्षित था, वे भी शामिल हैं। वैयक्तिक कारणों से बाहर के स्टेशनों में जो छुट्टी ली गईं, उनके यात्रा भत्ता का दावा नहीं किया।\nCertified that the employee has performed the tour of duties as tabulated above and overleaf, inclusive of holidays, requiring stay on reasons of duty. No T.A. has been claimed for holidays availed at out stations on personal reasons. He/She was allowed / not allowed free pass or conveyance at the expense of government.",
+  "प्रमाणित किया जाता है कि इस बिल के जरिए डयूटी पर की गई यात्रा के लिए जिस या.भ. या अन्य किसी राशि का दावा किया गया है, उसी डयूटी के लिए अन्य किसी बिल द्वारा दावा नहीं किया गया है।\nCertified that no T.A./D.A. or any other amount has been claimed through any other bill for the same duties mentioned in this bill.",
+  "(यदि या.भ./दै.भ. का अग्रिम या अन्य स्रोतों से यदि कोई भत्ते का दावा किया गया है तो इसे काट दें।)\n(To be scored out if T.A./D.A. advance has been availed or if allowance has been claimed from any other authority.)"
+];
