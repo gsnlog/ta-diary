@@ -141,6 +141,7 @@ export async function excelReport(data,view) {
     const sh=wb.addWorksheet(p.name,{pageSetup:{paperSize:9,orientation:ta?'portrait':'landscape',
       fitToPage:true,fitToWidth:1,fitToHeight:ta?0:1,horizontalCentered:true,
       margins:{left:.3,right:.3,top:.35,bottom:.35,header:.1,footer:.1}}});
+    if(!ta) sh.views=[{showGridLines:false}];
     sh.columns=p.widths.map(w=>({width:w*(ta?1.22:1.8)}));
     const cell=(row,col,value,width=1,height=1,bold=false,border=false,left=false)=>{
       if(width>1||height>1) sh.mergeCells(row,col,row+height-1,col+width-1);
@@ -169,7 +170,11 @@ export async function excelReport(data,view) {
       cell(r,1,instruction,n,1);sh.getRow(r++).height=22;
     }
     for(const group of headerRows(p,ta,railway)){
-      group.forEach(([col,v,width=1,height=1])=>cell(r,col,v,width,height,true,true));
+      const bordered=ta||r>1;
+      group.forEach(([col,v,width=1,height=1])=>{
+        const c=cell(r,col,v,width,height,true,bordered);
+        if(!ta) c.font={...c.font,size:r===1?10:9};
+      });
       sh.getRow(r).height=ta?32:r===1?Math.max(40,Math.ceil(p.title.length/90)*18):42;
       r++;
     }

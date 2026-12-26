@@ -12,7 +12,7 @@ const rate=n=>String(Math.round(n*10000)/10000);
 const paragraph=s=>String(s||'').trim().replace(/\s+/g,' ');
 const style=(size,align='center',bold=false,box=false)=>({size,align,bold,box});
 const movement=style(8.6,'center',false,true),date=style(8.6,'center',true,true);
-const purpose=style(8.6,'left',false,true),heading=style(10,'center',true,true);
+const purpose=style(8.6,'left',false,true),heading=style(9,'center',true);
 const header=style(9,'center',true,true),small=style(7.2,'center',true,true);
 const label=style(9,'right',true,true),caption=style(8.5,'left');
 const field={...style(9,'left',true),rule:'dashed'},signature=style(8.5);
@@ -120,12 +120,12 @@ function buildPages(data,ta,labels,type) {
     return footer;
   }
   function diaryHeader(week) {
-    const compact=style(8,'center',true,true);
+    const column=style(7.5,'center',true,true),compact=style(7,'center',true,true);
     return block([37,26,26],[
       cell(0,0,railway,heading,2),cell(0,2,diaryTitle(p,week),heading,6),
-      cell(0,8,diaryRef,compact),cell(1,0,h[0],header,1,2),
-      cell(1,1,station,header,2),cell(2,1,h[1],header),cell(2,2,h[2],header),
-      ...h.slice(3).map((text,i)=>cell(1,i+3,text,[0,1,5].includes(i)?compact:header,1,2))
+      cell(0,8,diaryRef,style(7.5,'center',true)),cell(1,0,h[0],column,1,2),
+      cell(1,1,station,column,2),cell(2,1,h[1],column),cell(2,2,h[2],column),
+      ...h.slice(3).map((text,i)=>cell(1,i+3,text,[0,1,5].includes(i)?compact:column,1,2))
     ]);
   }
   function diaryFooter() {
