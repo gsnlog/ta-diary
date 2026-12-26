@@ -1,8 +1,17 @@
 import {renderForms} from './print-layout.js';
-import {monthTitle,decimal,vehicleName} from './model.js';
+import {monthTitle,decimal,vehicleName,railways,railwayCode,dayLabel} from './model.js';
 import {certificates} from './certificate.js';
 
-const railway='दक्षिण रेलवे / SOUTHERN RAILWAY';
+function railwayHeader(profile,ta) {
+  const {hindi,name}=railways[railwayCode(profile)];
+  return hindi+(ta?' / ':'\n')+name.toUpperCase();
+}
+const diaryRef='जी./G.54\nP.L. 83060662';
+function diaryTitle(profile,week) {
+  const end=dateText(week[6].date);
+  const employee=[profile.name||'________________',profile.designation].filter(Boolean).join(' · ');
+  return `${end} को समाप्त होने वाले सप्ताह के लिए ${employee} की दैनिकी\nDiary of ${employee} for week ending ${end}`;
+}
 const ref='जी. ए. (बड़ा) / G. A31 Large';
 const formNo='एस.आर.सी./जी.1677/जी.6 (पुराना) संशोधित 98 / SRC/G. 1677/G. 6 (Old) Rev. 98';
 const instruction='सभी प्रकार के वाहनों के संचालन नीचे दर्शाये जाएं / Movements by all modes should be shown below';
@@ -10,7 +19,7 @@ const station='स्टेशन / Station', noDays='कितने दिन 
 const dateText=d=>d.split('-').reverse().join('/');
 const title='यात्रा भत्ता जर्नल / TRAVELLING ALLOWANCE JOURNAL';
 const headers={
-  diary:['तारीख\nDate','से\nFrom','तक\nTo','गाड़ी सं.\nTrain No.','ट्रॉली / इंजन / गाड़ी\nTly / Engine / Carriage','प्रस्थान समय\nTime left','पहुंच समय\nTime arrived','यात्रा का उद्देश्य\nObject of Journey'],
+  diary:['दिनांक\nDate','से / From','को / To','गाड़ी सं.\nTrain No.','ट्रॉली, इंजन या कैरेज\nTrolley, Engine or Carriage','कब छूटा\nLeft','कब पहुँचा\nArrived','किया गया कार्य\nWork done','प्रस्तुत की गई रिपोर्ट आदि\nReports, etc., submitted'],
   ta:['तारीख\nDate','गाड़ी सं.\nTrain No.','प्रस्थान समय\nTime left','पहुंच समय\nTime arrived','से\nFrom','तक\nTo','बढ़ाया दर\nEnhanced','सामान्य दर\nOrdinary','यात्रा का उद्देश्य\nObject of Journey']
 };
 function pages(data,view) {
@@ -23,8 +32,7 @@ function pages(data,view) {
     ['वेतन / Pay',p.pay,'शाखा / Branch',p.branch]
   ];
   return (ta?[data.claims]:data.calendar).map((days,index)=>{
-    const pageTitle=ta?title:
-      `Diary of ${p.name||'________________'} ${p.designation||''} for the week ending - ${dateText(days[0].date)} – ${dateText(days[6].date)}`;
+    const pageTitle=ta?title:diaryTitle(p,days);
     const rows=[];
     for(const d of days) {
       const legs=d.legs.length?d.legs:[{from:d.location}];
@@ -34,26 +42,30 @@ function pages(data,view) {
           [l.from,l.to,label,l.vehicle,l.left,l.arrived];
         const stationary=!ta&&!l.mode&&['rest','nh','leave','other'].includes(d.kind);
         if(!ta&&d.kind==='hq'&&!l.mode) cols.fill('-',1);
-        rows.push({values:[dateText(d.date),...cols,d.text],span:legs.length,first:i===0,stationary});
+        if(stationary) cols[0]=dayLabel(d);
+        const work=stationary&&d.text===cols[0]?'':d.text;
+        const values=[dateText(d.date),...cols,work];
+        if(!ta) values.push(d.reports||'');
+        rows.push({values,span:legs.length,first:i===0,stationary});
       });
     }
     const signatures=ta?['नियंत्रण अधिकारी / Controlling Officer','कार्यालय प्रधान / Head of Office','कर्मचारी के हस्ताक्षर / Employee signature']:
       ['Submitted to '+(p.submitted||'__________')+'\nThrough proper channel · Date __________',p.footer||p.designation||'','Signature __________________'];
     return {name:ta?'TA Journal':`Week ${index+1}`,title:pageTitle,identity:ta?identity:[],rows,head:headers[view],signatures,
       total:ta?[data.enhanced,data.ordinary]:null,notes:ta?certificates:[],
-      widths:ta?[12,10,9,9,9,9,10,10,22]:[11,8,8,10,14,10,10,29]};
+      widths:ta?[12,10,9,9,9,9,10,10,22]:[10,10,10,7,10,7,7,26,13]};
   });
 }
-const merged=(ta,i)=>i===0||(ta?i>=6:i===7);
+const merged=(ta,i)=>i===0||i>=(ta?6:7);
 // Excel sheet coordinates for merged column headings.
-function headerRows(p,ta) {
+function headerRows(p,ta,railway) {
   const h=p.head;
   return ta?[
     [[1,h[0],1,2],[2,h[1],1,2],[3,h[2],1,2],[4,h[3],1,2],[5,station,2],[7,noDays,2],[9,h[8],1,2]],
     [[5,h[4]],[6,h[5]],[7,h[6]+' Rate'],[8,h[7]+' Rate']]
   ]:[
-    [[1,railway,2],[3,p.title,5],[8,'G.54']],
-    [[1,h[0],1,2],[2,station,2],[4,h[3],1,2],[5,h[4],1,2],[6,h[5],1,2],[7,h[6],1,2],[8,h[7],1,2]],
+    [[1,railway,2],[3,p.title,6],[9,diaryRef]],
+    [[1,h[0],1,2],[2,station,2],...h.slice(3).map((v,i)=>[i+4,v,1,2])],
     [[2,h[1]],[3,h[2]]]
   ];
 }
@@ -91,7 +103,8 @@ async function createForms(data,view,print) {
     info:{title:(ta?'TA Journal':'Weekly Diary')+' · '+monthTitle(data.month)},
     pageSize:'A4',pageOrientation:ta?'portrait':'landscape',pageMargins:0,content:[]
   },undefined,fonts,vfs).getStream();
-  return renderForms(doc,data,ta,{railway,ref,formNo,instruction,station,noDays,headers,title},print);
+  const railway=railwayHeader(data.profile,ta);
+  return renderForms(doc,data,ta,{railway,ref,formNo,instruction,station,noDays,headers,title,diaryTitle,diaryRef},print);
 }
 export async function printReport(data,view) {
   await createForms(data,view,true);
@@ -122,6 +135,7 @@ async function excelLibrary() {
 export async function excelReport(data,view) {
   await excelLibrary();
   const wb=new ExcelJS.Workbook(),ta=view==='ta';
+  const railway=railwayHeader(data.profile,ta);
   for(const p of pages(data,view)) {
     const n=p.head.length;
     const sh=wb.addWorksheet(p.name,{pageSetup:{paperSize:9,orientation:ta?'portrait':'landscape',
@@ -154,9 +168,9 @@ export async function excelReport(data,view) {
       }
       cell(r,1,instruction,n,1);sh.getRow(r++).height=22;
     }
-    for(const group of headerRows(p,ta)){
+    for(const group of headerRows(p,ta,railway)){
       group.forEach(([col,v,width=1,height=1])=>cell(r,col,v,width,height,true,true));
-      sh.getRow(r).height=r===1?38:32;
+      sh.getRow(r).height=ta?32:r===1?Math.max(40,Math.ceil(p.title.length/90)*18):42;
       r++;
     }
     sh.pageSetup.printTitlesRow='1:'+(r-1);
@@ -164,11 +178,11 @@ export async function excelReport(data,view) {
     for(const row of p.rows) {
       row.values.forEach((v,i)=>{
         if(merged(ta,i)&&!row.first) return;
-        if(row.stationary&&i>0) {
-          if(i===1) cell(r,2,row.values.at(-1),7,1,true,true);
+        if(row.stationary&&i>0&&i<7) {
+          if(i===1) cell(r,2,v,6,1,true,true);
           return;
         }
-        const c=cell(r,i+1,v,1,merged(ta,i)?row.span:1,false,true,i===n-1);
+        const c=cell(r,i+1,v,1,merged(ta,i)?row.span:1,false,true,i>=(ta?8:7));
         if(typeof v==='number') c.numFmt='0.00##';
         if(i===0) {
           c.value=new Date(v.split('/').reverse().join('-')+'T00:00:00Z');

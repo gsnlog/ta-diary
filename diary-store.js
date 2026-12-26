@@ -13,7 +13,7 @@ export function toDay(date,record,month) {
   return {
     date,version:record?.rev||'',date_display:date.split('-').reverse().join('-'),
     day_name:fmt(date,{weekday:'long'}),in_claim_month:date.startsWith(month),
-    entered_remark:d.remark,progress_text:d.progress||'',duty_label:d.progress?'Daily Progress':'Progress missing',
+    entered_remark:d.remark,progress_text:d.progress||'',reports:d.reports||'',duty_label:d.progress?'Daily Progress':'Progress missing',
     default_day_type:'travel',day_type:d.legs.some(l=>l.arrival)?'multi_day':d.kind,
     hq_location:d.location,custom_day_label:d.custom,
     ordinary_days:d.rate==='ordinary'?d.amount:r.ordinary?decimal(r.ordinary):'',
@@ -48,6 +48,7 @@ export function fromDay(raw,previous) {
   const date=raw.date, d=blank();
   d.kind=raw.day_type==='multi_day'?'travel':raw.day_type||'travel';
   if(raw.progress) d.progress=raw.progress;
+  if(raw.reports) d.reports=raw.reports;
   d.remark=raw.day_remark||'';
   if(d.kind==='hq') {
     d.location=raw.hq_location;
@@ -80,7 +81,7 @@ export function fromDay(raw,previous) {
     if(l.arrival_day>l.departure_day) leg.offset=l.arrival_day-l.departure_day;
     return leg;
   });
-  if(d.kind==='travel'&&!d.legs.length&&!d.remark&&!d.progress&&d.rate==='auto') return null;
+  if(d.kind==='travel'&&!d.legs.length&&!d.remark&&!d.progress&&!d.reports&&d.rate==='auto') return null;
   try {validateDay(date,d);}
   catch(err){fail(date,d.rate==='enhanced'?'enhanced_days':'ordinary_days',err.message);}
   return d;

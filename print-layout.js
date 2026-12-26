@@ -4,7 +4,7 @@ import {dayLabel,monthTitle,offset,vehicleName} from './model.js';
 import {certificates} from './certificate.js';
 
 const TA={widths:[51,44,43,43,43,43,48,45,43,109],left:52,top:28,height:841.89-64};
-const DIARY={widths:[70,51,51,58,84,62,62,190,88],left:56,top:27,height:595.28-61};
+const DIARY={widths:[62,76,76,42,62,50,50,209,89],left:56,top:27,height:595.28-61};
 const sum=values=>values.reduce((a,b)=>a+b,0);
 const span=(values,start,count)=>sum(values.slice(start,start+count));
 const dateText=date=>date.split('-').reverse().join('/');
@@ -67,7 +67,7 @@ function typography(doc) {
 function buildPages(data,ta,labels,type) {
   const layout=ta?TA:DIARY;
   const width=c=>span(layout.widths,c.col,c.cols);
-  const {railway,ref,formNo,instruction,station,noDays,headers,title}=labels;
+  const {railway,ref,formNo,instruction,station,noDays,headers,title,diaryTitle,diaryRef}=labels;
   const h=headers[ta?'ta':'diary'];
   const p=data.profile;
   function block(heights,cells) {
@@ -120,14 +120,12 @@ function buildPages(data,ta,labels,type) {
     return footer;
   }
   function diaryHeader(week) {
-    const name='Diary of '+(p.name||'________________')+' '+(p.designation||'')+' for the week ending - ';
-    return block([37,25,21],[
-      cell(0,0,railway.replace(' / ',' /\n'),heading,2),
-      cell(0,2,name+dateText(week[0].date)+' – '+dateText(week[6].date),heading,6),
-      cell(0,8,'G.54',heading),cell(1,0,h[0],header,1,2),
-      cell(1,1,station,header,2),cell(2,1,'से From',header),cell(2,2,'तक To',header),
-      cell(1,3,h[3],header,1,2),cell(1,4,h[4].replace('Carriage','carriage'),header,1,2),
-      cell(1,5,h[5],header,1,2),cell(1,6,h[6],header,1,2),cell(1,7,h[7],header,2,2)
+    const compact=style(8,'center',true,true);
+    return block([37,26,26],[
+      cell(0,0,railway,heading,2),cell(0,2,diaryTitle(p,week),heading,6),
+      cell(0,8,diaryRef,compact),cell(1,0,h[0],header,1,2),
+      cell(1,1,station,header,2),cell(2,1,h[1],header),cell(2,2,h[2],header),
+      ...h.slice(3).map((text,i)=>cell(1,i+3,text,[0,1,5].includes(i)?compact:header,1,2))
     ]);
   }
   function diaryFooter() {
@@ -144,8 +142,8 @@ function buildPages(data,ta,labels,type) {
     const cells=[cell(0,0,dateText(d.date),date,1,rows)];
     let showPurpose=true;
     if(!ta&&!d.legs.length&&['rest','nh','leave','other'].includes(d.kind)) {
-      showPurpose=d.kind==='other'&&!!(d.remark||d.progress);
-      cells.push(cell(0,1,showPurpose?dayLabel(d):d.text,header,showPurpose?6:8,rows));
+      showPurpose=d.text!==dayLabel(d);
+      cells.push(cell(0,1,dayLabel(d),header,6,rows));
     } else if(!ta&&!d.legs.length&&d.kind==='hq') {
       for(let col=1;col<=6;col++) cells.push(cell(0,col,col===1?d.location:'-',movement,1,rows));
     } else {
@@ -163,7 +161,8 @@ function buildPages(data,ta,labels,type) {
     }
     if(ta) for(const [i,key] of ['enhanced','ordinary'].entries())
       cells.push(cell(0,6+i,d[key]||d.rate===key?rate(d[key]):'',date,1,rows));
-    if(showPurpose) cells.push(cell(0,ta?8:7,paragraph(d.text),purpose,2,rows));
+    cells.push(cell(0,ta?8:7,showPurpose?paragraph(d.text):'',purpose,ta?2:1,rows));
+    if(!ta) cells.push(cell(0,8,paragraph(d.reports),movement,1,rows));
     return {...block(heights,cells),day:d};
   }
   function mergeDays(days) {

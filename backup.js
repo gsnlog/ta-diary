@@ -63,7 +63,7 @@ function describe(k,r) {
   const d=r.value;
   if(!d) return 'Deleted';
   if(k==='profile') return Object.values(d).join(' · ');
-  return [d.kind,purpose(d),d.location,...d.legs.map(l=>[l.number,l.from,l.left,l.to,l.arrived,l.arrival].join(' ')),d.rate,d.amount].filter(Boolean).join(' · ');
+  return [d.kind,purpose(d),d.reports,d.location,...d.legs.map(l=>[l.number,l.from,l.left,l.to,l.arrived,l.arrival].join(' ')),d.rate,d.amount].filter(Boolean).join(' · ');
 }
 export function backup({popup,modal,notify,book,commit,prefix,e}) {
   const file=new File([JSON.stringify(book)],'TA-Diary-'+today()+'.json',{type:'application/json'});

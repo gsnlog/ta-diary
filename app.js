@@ -1,4 +1,4 @@
-import {today,fmt,monthTitle,fields,vehicleName,decimal,emptyBook,parseBook,edit,report} from './model.js';
+import {today,fmt,monthTitle,fields,vehicleName,decimal,emptyBook,parseBook,edit,report,railwayCode,railways} from './model.js';
 import {renderForm} from './form.js';
 import {mountDiary} from './weekly.js';
 import {context,checklist,saveChanges,toDay} from './diary-store.js';
@@ -74,8 +74,19 @@ function showView(next,date) {
         </div>
       </div></section>${journal(data)}`;
   } else $('#journal').replaceChildren();
+  updateRailway();
   document.querySelectorAll('.bar nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.action===view?'page':'false'));
   if(date) document.querySelector(`[data-day="${date}"]`)?.scrollIntoView({block:'center'});
+}
+function updateRailway() {
+  const code=railwayCode(profile()),name=railways[code].name;
+  document.title='TA & Diary · '+name;
+  for(const [root,description] of [['#weekly','Operations record'],['#journal','Travelling allowance']]) {
+    const kicker=$(root+' .weekly-diary-kicker');
+    if(!kicker) continue;
+    kicker.textContent=name+' · '+description;
+    $(root+' .weekly-diary-form-mark small').textContent=code;
+  }
 }
 function loadMonth(value) {
   if(!safeDate(value)) return notify('Choose a valid month.');
@@ -143,6 +154,13 @@ function showProfile() {
   const hints={pay:'Use up to two decimal places.',submitted:'Printed after “Submitted to” on the Weekly Diary.',footer:'Printed below the diary.'};
   popup('Travelling Allowance Journal',`<p>These details are used in the TA Journal and Weekly Diary for every month.</p>
     <form id="profile"><div class="profile-fields">
+    <div class="profile-field-row">
+      <label for="taProfile-railway" class="form-label fw-semibold">Railway header</label>
+      <select id="taProfile-railway" name="railway" class="form-select" aria-describedby="railwayHint">
+        ${Object.entries(railways).map(([key,r])=>`<option value="${key}" ${key===railwayCode(profile())?'selected':''}>${r.name}</option>`).join('')}
+      </select>
+      <div class="form-text" id="railwayHint">Applies to TA and Diary PDFs, Excel files and printouts.</div>
+    </div>
     ${Object.entries(fields).map(([id,label])=>`<div class="profile-field-row">
       <label for="taProfile-${id}" class="form-label fw-semibold">${label}</label>
       <input id="taProfile-${id}" class="form-control" name="${id}" value="${e(profile()[id])}" maxlength="120" ${id==='pay'?'inputmode="decimal"':''}>
@@ -154,6 +172,8 @@ function showProgress(element) {
   popup('Daily Progress · '+fmt(element.dataset.day),`<form id="daily">
     <label>Work done<textarea rows="6" maxlength="600" name="progress">${e(element.querySelector('[name=progress]').value)}</textarea></label>
     <p>Use this text as the default diary remark. A separate diary edit takes priority. Select Save diary to keep the changes.</p>
+    <label>Reports submitted (optional)<input name="reports" maxlength="120" placeholder="Report number or description" value="${e(element.querySelector('[name=reports]').value)}"></label>
+    <div class="form-text">Appears in the last column of the Weekly Diary.</div>
     <div class="saveRow">${button('close','','Cancel','plain')}<button class="primary">Apply progress</button></div></form>`);
 }
 async function act(b) {
@@ -219,6 +239,7 @@ document.addEventListener('submit',ev=>{
   try {
     if(f.matches('.weekly-diary-filters')) return loadMonth(f.elements.month.value);
     if(f.id==='daily') {
+      progressElement.querySelector('[name=reports]').value=f.elements.reports.value.trim();
       editor.progress(progressElement,f.elements.progress.value.trim());
       modal.close();
     }
@@ -229,6 +250,7 @@ document.addEventListener('submit',ev=>{
       $('#weeklyDiaryOperator option').textContent=context(book,month).operator.name;
       editor.profile(p);
       if(view==='ta') showView('ta');
+      else updateRailway();
       modal.close();notify('TA details saved');
     }
   } catch(err) {

@@ -1,5 +1,10 @@
 export const labels = {travel:'Travel', hq:'HQ', rest:'Rest', nh:'National holiday', leave:'Leave', other:'Other'};
 export const modes = {train:'Train',road:'Road',trolley:'Trolley',other:'Other'};
+export const railways = {
+  SR:{name:'Southern Railway',hindi:'दक्षिण रेलवे'},
+  IR:{name:'Indian Railway',hindi:'भारतीय रेल'}
+};
+export const railwayCode=p=>p?.railway==='IR'?'IR':'SR';
 export const fields = {
   name:'Employee name', designation:'Designation', pf:'PF number', staff:'Staff / ticket number',
   pay:'Pay', hq:'Headquarters / station', unit:'Bill unit', division:'Division',
@@ -55,6 +60,7 @@ const has = (obj,key) => typeof key==='string' && Object.hasOwn(obj,key);
 const str = (s,n=120) => typeof s==='string' && s.length<=n;
 export function validateDay(date,d) {
   if(d?.progress!==undefined&&!str(d.progress,600)) throw Error('Invalid Daily Progress.');
+  if(d?.reports!==undefined&&!str(d.reports,120)) throw Error('Invalid reports submitted.');
   if(!validDate(date)||!d||!has(labels,d.kind)||!str(d.remark,600)||!str(d.custom)||!str(d.location)||
     !Array.isArray(d.legs)||d.legs.length>12||!['auto','ordinary','enhanced'].includes(d.rate)||!str(d.amount,10))
     throw Error('Invalid entry for '+date);
@@ -64,7 +70,7 @@ export function validateDay(date,d) {
   if(!['travel','other'].includes(d.kind)&&d.rate!=='auto') throw Error('This day type has no TA.');
   if(d.rate!=='auto'&&!/^(?:\d{1,3}(?:\.\d{1,4})?|\.\d{1,4})$/.test(d.amount))
     throw Error('Enter rate days from 0 to 999.9999, using up to four decimal places.');
-  if(d.kind==='travel'&&!d.legs.length&&!d.remark.trim()&&!d.progress&&d.rate==='auto')
+  if(d.kind==='travel'&&!d.legs.length&&!d.remark.trim()&&!d.progress&&!d.reports?.trim()&&d.rate==='auto')
     throw Error('Enter a diary remark or add a movement.');
   for(const l of d.legs) {
     if(l?.offset!==undefined&&(!Number.isInteger(l.offset)||l.offset<0||l.offset>8)) throw Error('Invalid train day offset.');
@@ -89,6 +95,7 @@ export function parseBook(raw) {
     if(r.value===null) continue;
     if(k==='profile') {
       if(!r.value||!Object.keys(fields).every(f=>str(r.value[f]))) throw Error('Invalid profile.');
+      if(r.value.railway!==undefined&&!has(railways,r.value.railway)) throw Error('Invalid railway header.');
     } else validateDay(k,r.value);
   }
   return data;

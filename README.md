@@ -2,7 +2,7 @@
 
 [Open TA & Diary on GitHub Pages](https://gsnlog.github.io/ta-diary/)
 
-An installable Southern Railway G.54 weekly diary and monthly Travelling Allowance journal for one employee per browser profile. The site is static. GitHub hosts the application files. Entries stay in browser storage until you deliberately share, export or sync them.
+An installable G.54 weekly diary and monthly Travelling Allowance journal for one employee per browser profile. The site is static. GitHub hosts the application files. Entries stay in browser storage until you deliberately share, export or sync them.
 
 ## Publish the app
 
@@ -15,10 +15,11 @@ To preview from the source workspace on a Windows PC with Python 3, run **Start 
 
 ## Record work and travel
 
-- Fill in **TA profile**. The current profile appears on reports, including reports for previous months.
+- In **TA profile**, choose **Railway header** and select **Save TA details**. Southern Railway is the default, including for older backups. Select Indian Railway to change the bilingual heading in TA and Diary PDFs, printouts and Excel files. The saved profile applies to every month.
 - In **Weekly Diary**, select the month and press **Load diary**. Use the week index to jump to any Sunday–Saturday block. Dates shared between adjacent months use the same record.
 - Choose travel, HQ, rest, national holiday, leave or another day type. For a remark without travel, type in the remark area without adding a movement. Use **Add movement** for up to 12 legs. **Copy day** and **Paste day** transfer movements between dates. The controls on each movement also copy or paste a single leg.
 - Use **Daily Progress** for the default work description. Edit the diary remark separately or clear the override to use the original progress text.
+- In **Daily Progress**, optionally enter **Reports submitted**. Choose **Apply progress**, then **Save diary**. This entry appears in the last column of the G.54 form and does not create a TA claim. Each weekly heading uses the Saturday ending date.
 - For train travel, type a five-digit train number, then choose the departure and arrival stations. The bundled 2026 timetable covers 77 trains and selected stops. Check the times and edit them as needed. For longer trips, select **Multi-day Movement** and set an arrival date. Complete the destination and arrival time on the arrival date.
 - Open **Readiness checklist** to review missing information. Use **Save diary** for all changed dates. Unsaved changes can be recovered from a local draft for up to seven days. Reports and backups include saved records only.
 - **TA Journal** shows the selected calendar month's ordinary and enhanced rate days. The calculation follows the reference project's elapsed-time bands. Up to six hours counts as 0.30 days, over six through twelve as 0.70 and over twelve as 1.00. You can select manual ordinary or enhanced days. These are rate-day totals. No monetary pay rates are assumed.

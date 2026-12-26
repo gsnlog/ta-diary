@@ -153,6 +153,7 @@ export function renderForm(diary,e,apiEnabled,downloads) {
               </aside>
               <div class="day-tools">
                 <input type="hidden" data-day-field name="progress" value="${e(day.progress_text)}">
+                <input type="hidden" data-day-field name="reports" value="${e(day.reports)}">
                 <button type="button" class="btn btn-sm btn-outline-primary" data-action="progress"><i class="bi bi-clipboard-check"></i> Daily Progress</button>
                 <button type="button" class="btn btn-sm btn-outline-danger" data-action="clear" aria-label="Clear ${e(day.date_display)}" title="Clear day"><i class="bi bi-trash"></i></button>
               </div>
