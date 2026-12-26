@@ -50,7 +50,7 @@ function pages(data,view) {
       });
     }
     const signatures=ta?['नियंत्रण अधिकारी / Controlling Officer','कार्यालय प्रधान / Head of Office','कर्मचारी के हस्ताक्षर / Employee signature']:
-      ['Submitted to '+(p.submitted||'__________')+'\nThrough proper channel · Date __________',p.footer||p.designation||'','Signature __________________'];
+      ['Submitted to '+(p.submitted||'__________')+'\nThrough proper channel · Date __________',p.footer||'','Signature __________________'];
     return {name:ta?'TA Journal':`Week ${index+1}`,title:pageTitle,identity:ta?identity:[],rows,head:headers[view],signatures,
       total:ta?[data.enhanced,data.ordinary]:null,notes:ta?certificates:[],
       widths:ta?[12,10,9,9,9,9,10,10,22]:[10,10,10,7,10,7,7,26,13]};

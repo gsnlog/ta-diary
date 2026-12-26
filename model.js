@@ -8,7 +8,7 @@ export const railwayCode=p=>p?.railway==='IR'?'IR':'SR';
 export const fields = {
   name:'Employee name', designation:'Designation', pf:'PF number', staff:'Staff / ticket number',
   pay:'Pay', hq:'Headquarters / station', unit:'Bill unit', division:'Division',
-  branch:'Branch', submitted:'Submitted to', footer:'Signature designation'
+  branch:'Branch', submitted:'Submitted to', footer:'Movement Verifier Designation'
 };
 export const pad = n => String(n).padStart(2,'0');
 export const today = (d=new Date()) => [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');

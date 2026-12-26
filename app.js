@@ -151,7 +151,7 @@ function showTimetable() {
 }
 
 function showProfile() {
-  const hints={pay:'Use up to two decimal places.',submitted:'Printed after “Submitted to” on the Weekly Diary.',footer:'Printed below the diary.'};
+  const hints={pay:'Use up to two decimal places.',submitted:'Printed after “Submitted to” on the Weekly Diary.',footer:'Printed Below Diary ( Leave it blank it not needed )'};
   popup('Travelling Allowance Journal',`<p>These details are used in the TA Journal and Weekly Diary for every month.</p>
     <form id="profile"><div class="profile-fields">
     <div class="profile-field-row">

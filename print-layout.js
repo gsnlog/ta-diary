@@ -132,7 +132,7 @@ function buildPages(data,ta,labels,type) {
     return block([27,16],[
       cell(0,0,'Submitted to '+(p.submitted||'__________')+'\nThrough proper Channel',caption,4),
       cell(1,0,'Date _____________________________',caption,4),
-      cell(0,4,p.footer||p.designation,signature,3),
+      cell(0,4,p.footer||'',signature,3),
       cell(0,7,'Signature _________________________',style(8.5,'right'),2)
     ]);
   }
