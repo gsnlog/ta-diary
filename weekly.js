@@ -889,6 +889,7 @@ export function mountDiary(diary, request) {
   }
 
   async function lookup(row) {
+    row.querySelector('.schedule-note')?.remove();
     clearTimeout(row._lookupTimer);
     row._lookupController?.abort();
     const controller = new AbortController();
@@ -908,7 +909,17 @@ export function mountDiary(diary, request) {
       const payload = await response.json();
       if (controller.signal.aborted || !row.isConnected || row.querySelector('[data-mode]').value !== 'train' || row.querySelector('[data-label]').value.trim() !== number) return;
       if (!response.ok) throw new Error(payload.error || 'Timetable lookup failed.');
+      const schedule = payload.timetable;
+      if (schedule?.valid_from && row.closest('[data-day]').dataset.day < schedule.valid_from) {
+        throw Error(schedule.note);
+      }
       populateSchedule(row, payload);
+      if (schedule?.note) {
+        const hint = document.createElement('p');
+        hint.className = 'weekly-diary-leg-status schedule-note';
+        hint.textContent = schedule.note;
+        note.after(hint);
+      }
       markDirty();
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -1046,6 +1057,8 @@ export function mountDiary(diary, request) {
       row._lookupController?.abort();
       row._route = null;
       row.dataset.runningDays = '';
+      row.querySelector('.schedule-note')?.remove();
+      row.querySelector('[data-leg-status]').classList.add('is-passive');
       const manual = event.target.value !== 'train';
       const fromValue = row.querySelector('[data-from]')?.selectedOptions?.[0]?.dataset.code || row.querySelector('[data-from]')?.value || '';
       const toValue = row.querySelector('[data-to]')?.selectedOptions?.[0]?.dataset.code || row.querySelector('[data-to]')?.value || '';
@@ -1106,6 +1119,8 @@ export function mountDiary(diary, request) {
       row._lookupController?.abort();
       row._route = null;
       row.dataset.runningDays = '';
+      row.querySelector('.schedule-note')?.remove();
+      row.querySelector('[data-leg-status]').classList.add('is-passive');
       ['from', 'to'].forEach(side => {
         const field = row.querySelector(`[data-${side}]`);
         if (field?.tagName === 'SELECT') textInput(row.querySelector(`[data-${side}-field]`), stationCode(field), stationCode(field));

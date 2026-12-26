@@ -10,7 +10,7 @@ const $=s=>document.querySelector(s);
 const app=$('#app'), modal=$('#modal');
 const prefix='ta-diary:'+new URL('.',location.href).pathname;
 const key=prefix+'records', draftKey=prefix+'draft';
-let book,original,editor,progressElement,trains=[],installEvent,timer,ready=false;
+let book,original,editor,progressElement,trains=[],timetableReady,installEvent,timer,ready=false;
 const params=new URLSearchParams(location.search);
 let view=params.get('view')==='ta'?'ta':'diary';
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,9 +100,10 @@ async function findTrain(url,signal) {
   const query=new URL(url,location.origin);
   const number=decodeURIComponent(query.pathname.split('/').pop());
   const source=query.searchParams.get('source');
+  if(source!=='api') await timetableReady;
   const train=trains.find(t=>t.number===number);
   if(train&&source!=='api') {
-    return {route:train.route.map((s,i)=>({...s,sequence:i+1})),timetable:{source:'local',running_days:train.running_days}};
+    return {route:train.route,timetable:{source:'local',running_days:train.running_days,note:train.note,valid_from:train.valid_from}};
   }
   if(source!=='local'&&timetableApi) {
     const response=await fetch(timetableApi+encodeURIComponent(number),{signal,credentials:'omit'});
@@ -136,15 +137,23 @@ function journal(data) {
       <tr><th colspan="2">Total days</th><th>${decimal(data.ordinary)}</th><th>${decimal(data.enhanced)}</th><th></th></tr></tbody></table></div>`:
       `<div class="empty">${icon('receipt')}<h2>No claims for ${monthTitle(month)}</h2><p>Save travel or rate days in Weekly Diary to build this journal.</p>${button('diary','journal-text','Open diary','primary')}</div>`}</section>`;
 }
-function showTimetable() {
-  popup('Train timetables',`<p>Offline 2026 catalogue · ${trains.length} trains · selected stops only. Verify timings before claiming.</p>
-    <label>Train number or route<input id="search" type="search" placeholder="Search trains"></label><div id="routes"></div>`);
+async function showTimetable() {
+  await timetableReady;
+  if(!trains.length) return notify('Timetables unavailable. Reopen the app online.');
+  popup('Train timetables',`<p>${trains.length} trains · ConfirmTkt schedules checked ${fmt(trains[0].checked_on)}. Verify timings for your journey date.</p>
+    <label>Train or station<input id="search" type="search" placeholder="Number, name or station code"></label>
+    <div class="mt-2"><a href="./timetable.csv" download>Download all schedules (CSV)</a></div><div id="routes"></div>`);
   const filter=()=>{
-    const q=$('#search').value.toLowerCase();
-    $('#routes').innerHTML=trains.filter(t=>(t.number+' '+t.name+' '+t.route.map(s=>s.code).join(' ')).toLowerCase().includes(q)).map(t=>`
-      <details><summary>${t.number} · ${e(t.name)}</summary><p>${e(t.running_days)}</p>
-      <table><thead><tr><th>Stop</th><th>Arrives</th><th>Leaves</th></tr></thead>
-      <tbody>${t.route.map(s=>`<tr><td>${e(s.code)} · ${e(s.name)}</td><td>${s.arrival||'–'}</td><td>${s.departure||'–'}</td></tr>`).join('')}</tbody></table></details>`).join('')||'<p>No matching trains.</p>';
+    const q=$('#search').value.trim().toLowerCase();
+    const byCode=trains.some(t=>t.route.some(s=>s.code.toLowerCase()===q));
+    const matches=trains.filter(t=>byCode?t.route.some(s=>s.code.toLowerCase()===q):
+      t.number.includes(q)||t.name.toLowerCase().includes(q)||t.route.some(s=>s.name.toLowerCase().includes(q)));
+    $('#routes').innerHTML=matches.map(t=>`
+      <details ${t.number===q?'open':''}><summary>${t.number} · ${e(t.name)}<small>${e(t.route[0].code)} → ${e(t.route.at(-1).code)} · ${t.route.length} stops · ${e(t.running_days)}</small></summary>
+      ${t.note?`<p class="schedule-note">${e(t.note)}</p>`:''}
+      <p>${t.distance_km} km · ${e(t.travel_time)} h · <a href="${e(t.source_url)}" target="_blank" rel="noopener noreferrer">Schedule</a> · <a href="${e(t.status_url)}" target="_blank" rel="noopener noreferrer">Running status</a></p>
+      <table><thead><tr><th>Station</th><th>Arrives</th><th>Leaves</th><th>Day</th><th>km</th></tr></thead>
+      <tbody>${t.route.map(s=>`<tr><td><b>${e(s.code)}</b><br>${e(s.name)}</td><td>${s.arrival||'–'}</td><td>${s.departure||'–'}</td><td>${s.arrival_day}</td><td>${s.distance_km}</td></tr>`).join('')}</tbody></table></details>`).join('')||'<p>No matching trains.</p>';
   };
   filter();
   $('#search').oninput=filter;
@@ -301,9 +310,8 @@ async function start() {
       ready=true;$('#offline').textContent='Available offline';
     }).catch(()=>notify('Offline setup failed. Reopen online to retry.'));
   }
-  try {
-    trains=(await (await fetch('./trains.json')).json()).trains;
-
-  } catch {notify('Timetables unavailable. Enter timings manually.');}
+  timetableReady=fetch('./trains.json').then(r=>r.json()).then(data=>{
+    trains=data.trains;
+  }).catch(()=>notify('Timetables unavailable. Enter timings manually.'));
 }
 start();

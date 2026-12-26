@@ -68,6 +68,11 @@ dialog header{background:white;position:sticky;top:0;justify-content:space-betwe
 details,.backupBlock{border-top:1px solid var(--line);padding:14px 0}
 details:first-child{margin-top:12px}
 summary{cursor:pointer;font-weight:600}
+#routes summary small{display:block;margin-top:4px;color:var(--muted);font-weight:400}
+#routes :is(th,td){padding:7px 4px;font-size:13px}
+#routes :is(th,td):not(:first-child){white-space:nowrap;text-align:right}
+#routes .schedule-note,.weekly-diary-page .weekly-diary-leg-status.schedule-note{color:#865000;background:#fff6de;padding:6px 8px;text-align:left;font-size:12px}
+@media(max-width:400px){#routes :is(th,td){font-size:11px;padding:6px 2px}}
 .backupBlock button{margin:3px 5px 3px 0}
 .backupBlock input{margin:4px 0 10px}
 #syncStatus{overflow-wrap:anywhere;color:#965315}
