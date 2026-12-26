@@ -1,5 +1,8 @@
-import {pad,today,offset,distance,fmt,monthTitle,weeks,shiftMonth,labels,modes,fields,blank,emptyLeg,vehicleName,
-  dayLabel,purpose,duration,rates,decimal,validateDay,emptyBook,parseBook,edit,entries,report} from './model.js';
+import {today,fmt,monthTitle,fields,vehicleName,decimal,emptyBook,parseBook,edit,report} from './model.js';
+import {renderForm} from './form.js';
+import {mountDiary} from './weekly.js';
+import {context,checklist,saveChanges,toDay} from './diary-store.js';
+import {timetableApi} from './config.js';
 import {printReport,excelReport} from './reports.js';
 import {backup} from './backup.js';
 
@@ -7,16 +10,15 @@ const $=s=>document.querySelector(s);
 const app=$('#app'), modal=$('#modal');
 const prefix='ta-diary:'+new URL('.',location.href).pathname;
 const key=prefix+'records', draftKey=prefix+'draft';
-let book,original,month=today().slice(0,7),view='diary',week=0,active=today(),dirty=false;
-let draft,clipboard,trains=[],installEvent,timer,ready=false;
+let book,original,editor,progressElement,trains=[],installEvent,timer,ready=false;
+const params=new URLSearchParams(location.search);
+let view=params.get('view')==='ta'?'ta':'diary';
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=name=>`<i class="bi bi-${name}" aria-hidden="true"></i>`;
 const button=(a,i,label='',cls='',attrs='')=>`<button type="button" class="${cls}" data-action="${a}" ${attrs}>${i?icon(i):''}${label}</button>`;
-const select=(options,value)=>Object.entries(options).map(([id,name])=>`<option value="${e(id)}" ${value===id?'selected':''}>${e(name)}</option>`).join('');
 const short=date=>fmt(date,{day:'2-digit',month:'short'});
 const saved=date=>book.records[date]?.value;
 const profile=()=>saved('profile')||{};
-const span=w=>short(w[0])+' – '+short(w[6]);
 const safeDate=m=>/^(19[1-9]\d|20\d\d|21[0-8]\d)-(0[1-9]|1[0-2])$/.test(m);
 function notify(message) {
   clearTimeout(timer);
@@ -38,87 +40,70 @@ function commit(next) {
   book=next;
   navigator.storage?.persist?.().catch(()=>{});
 }
-function fresh(date) {
-  active=date;
-  draft=structuredClone(saved(date)||blank());
-  if(!saved(date)) draft.legs.push(emptyLeg());
-  dirty=false;
+
+const month=safeDate(params.get('month'))?params.get('month'):today().slice(0,7);
+window.DesktopUI={toast:notify,notify,setBusy:()=>{},approve:message=>Promise.resolve(confirm(message))};
+function showView(next,date) {
+  view=next;
+  const ta=view==='ta';
+  $('#weekly').hidden=ta;
+  $('#journal').hidden=!ta;
+  if(ta) {
+    const data=report(book,month);
+    $('#journal').innerHTML=`<section class="weekly-diary-panel weekly-diary-overview">
+      <header class="weekly-diary-heading">
+        <div class="weekly-diary-title-group"><div class="weekly-diary-form-mark"><span>A31</span><small>SR</small></div>
+        <div class="weekly-diary-title"><p class="weekly-diary-kicker">Southern Railway · Travelling allowance</p><h1>TA Journal</h1><p>${monthTitle(month)}</p></div></div>
+        <dl class="weekly-diary-summary"><div><dt>Ordinary days</dt><dd>${decimal(data.ordinary)}</dd></div><div><dt>Enhanced days</dt><dd>${decimal(data.enhanced)}</dd></div></dl>
+      </header>
+      <div class="weekly-diary-toolbar">
+        <form class="weekly-diary-filters"><label>Month<input type="month" name="month" required value="${month}"></label><button class="btn btn-outline-primary">Load journal</button></form>
+        <div class="weekly-diary-actions">
+          ${button('excel','file-earmark-excel','Export Excel','btn btn-outline-success')}
+          ${button('print','file-earmark-pdf','Export PDF','btn btn-outline-primary')}
+        </div>
+      </div></section>${journal(data)}`;
+  } else $('#journal').replaceChildren();
+  document.querySelectorAll('.bar nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.action===view?'page':'false'));
+  if(date) document.querySelector(`[data-day="${date}"]`)?.scrollIntoView({block:'center'});
 }
-function changeMonth(value,date) {
-  if(!safeDate(value)) throw Error('Choose a month between 1910 and 2189.');
-  month=value;
-  const target=date||(today().startsWith(month)?today():month+'-01');
-  week=weeks(month).findIndex(w=>w.includes(target));
-  fresh(target);
+function loadMonth(value) {
+  if(!safeDate(value)) return notify('Choose a valid month.');
+  if(editor.dirty()) return notify('Select Save diary before changing months.');
+  const url=new URL(location.href);
+  url.hash='';
+  url.search=new URLSearchParams({month:value,view});
+  location.assign(url.href);
 }
-function discard() {
-  if(!dirty) return true;
-  if(!confirm('Discard unsaved changes for '+fmt(active)+'?')) return false;
-  localStorage.removeItem(draftKey);
-  fresh(active);
-  return true;
+async function findTrain(url,signal) {
+  const query=new URL(url,location.origin);
+  const number=decodeURIComponent(query.pathname.split('/').pop());
+  const source=query.searchParams.get('source');
+  const train=trains.find(t=>t.number===number);
+  if(train&&source!=='api') {
+    return {route:train.route.map((s,i)=>({...s,sequence:i+1})),timetable:{source:'local',running_days:train.running_days}};
+  }
+  if(source!=='local'&&timetableApi) {
+    const response=await fetch(timetableApi+encodeURIComponent(number),{signal,credentials:'omit'});
+    const data=await response.json();
+    if(!response.ok||!Array.isArray(data.route)) throw Error('Timetable unavailable.');
+    return {route:data.route.map((s,i)=>({...s,sequence:i+1})),timetable:{source:'online',running_days:data.running_days||''}};
+  }
+  throw Error('No local timetable. Enter stations and times manually.');
 }
-function render() {
-  const ta=view==='ta', data=report(book,month), list=entries(book);
-  const monthDays=Object.keys(list).filter(d=>d.startsWith(month));
-  const moves=monthDays.reduce((n,d)=>n+list[d].legs.length,0);
-  const stats=ta?[['Ordinary days',decimal(data.ordinary),'calendar-check'],['Enhanced days',decimal(data.enhanced),'stars']]:
-    [['Days recorded',monthDays.length+'<small> / '+Number(offset(shiftMonth(month,1)+'-01',-1).slice(-2))+'</small>','journal-check'],['Travel legs',moves,'signpost-split']];
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.action===view?'page':'false'));
-  app.innerHTML=`<section class="card overview">
-    <div class="heading">
-      <div class="formMark">${ta?'A31':'G.54'}<small>SR</small></div>
-      <div><div class="kicker">Southern Railway · ${ta?'Travelling allowance':'Operations record'}</div>
-      <h1>${ta?'TA Journal':'Weekly Diary'}</h1></div>
-      <div class="stats">${stats.map(([label,value,i])=>`<div>${icon(i)}<div>${label}<strong>${value}</strong></div></div>`).join('')}</div>
-    </div>
-    <div class="toolbar">
-      <div class="period">
-        ${button('prev','chevron-left','','plain','aria-label="Previous month"')}
-        <label>${icon('calendar3')}${monthTitle(month)}<input type="month" min="1910-01" max="2189-12" aria-label="Month" value="${month}"></label>
-        ${button('next','chevron-right','','plain','aria-label="Next month"')}
-      </div>
-      ${button('today','','Today','today')}
-      <div class="exports">${button('excel','file-earmark-excel','Export Excel','excel')}${button('print','file-earmark-pdf','Print / PDF','pdf')}</div>
-    </div>
-  </section>
-  <div class="workspace">
-    <aside>${ta?'':weekNav(data.calendar)}
-      <section class="card links">
-      <h3>Tools</h3>${button('profile','person-badge','TA profile','plain')}
-      ${button('timetable','train-front','Timetables','plain')}
-      ${button('rules','info-circle','TA rules','plain')}</section>
-    </aside>
-    ${ta?journal(data):diary(data.calendar[week])}
-  </div>
-  <footer>${icon('device-ssd')} Saved on this device <span>·</span> <span id="offline">${ready?'Available offline':'Local storage'}</span></footer>`;
-  if(!ta && active) drawEditor();
-}
-function weekNav(calendar) {
-  return `<section class="card weeks"><h3>Weeks</h3><div>${calendar.map((w,i)=>`
-    <button type="button" class="plain" data-action="week" data-week="${i}" aria-current="${i===week}">
-    <b>${pad(i+1)}</b><span>${span(w.map(d=>d.date))}</span><small>${w[0].date.slice(-2)}–${w[6].date.slice(-2)}</small>${w.every(d=>d.saved)?icon('check-circle-fill'):i===week?icon('chevron-right'):''}</button>`).join('')}</div></section>`;
-}
-function diary(w) {
-  const done=w.filter(d=>d.saved).length;
-  return `<section class="card days">
-    <header class="sectionHead"><div><div class="kicker">Week ${pad(week+1)} · Sunday – Saturday</div>
-      <h2>Week ending ${fmt(w[6].date)}</h2></div>
-      <div class="progress">${done} of 7 days<progress max="7" value="${done}"></progress></div>
-    </header>
-    ${w.map(d=>{
-      const date=d.date,open=date===active, now=date===today();
-      const route=d.legs.map(l=>l.from+' → '+l.to).join(' · ');
-      return `<article class="${open?'open':''}" id="d${date}">
-        <button type="button" class="day plain" aria-expanded="${open}" data-action="day" data-date="${date}">
-          <span class="date">${date.slice(-2)}<small>${fmt(date,{month:'short'})}</small></span>
-          <span class="weekday">${fmt(date,{weekday:'long'})}${now?'<em>Today</em>':''}</span>
-          <span class="summary">${d.saved?icon('check-circle-fill')+' '+e([route||dayLabel(d),d.remark].filter(Boolean).join(' · ')):route?e(route):open?'':'No entry'}</span>
-          ${!open&&d.ordinary+d.enhanced?`<span class="pill">${decimal(d.ordinary+d.enhanced)} ${d.enhanced?'enh.':'ord.'}</span>`:''}
-          ${icon(open?'chevron-up':d.saved?'pencil':'plus-lg')}
-        </button>
-        ${open?'<form id="editor"></form>':''}</article>`;
-    }).join('')}</section>`;
+function response(data,ok=true) {return {ok,json:async()=>data};}
+async function request(url,options) {
+  try {
+    if(url.includes('/trains/')) return response(await findTrain(url,options.signal));
+    const {days}=JSON.parse(options.body);
+    if(url.endsWith('/readiness')) return response({readiness:checklist(book,days)});
+    if(!url.endsWith('/travel')) throw Error('Unknown diary operation.');
+    const next=saveChanges(book,days);
+    if(next!==book) commit(next);
+    return response({diary:context(book,month)});
+  } catch(err) {
+    return response({error:err.message,date:err.date,field:err.field,leg:err.leg},false);
+  }
 }
 function journal(data) {
   const p=profile();
@@ -130,136 +115,6 @@ function journal(data) {
       <tr><th colspan="2">Total days</th><th>${decimal(data.ordinary)}</th><th>${decimal(data.enhanced)}</th><th></th></tr></tbody></table></div>`:
       `<div class="empty">${icon('receipt')}<h2>No claims for ${monthTitle(month)}</h2><p>Save travel or rate days in Weekly Diary to build this journal.</p>${button('diary','journal-text','Open diary','primary')}</div>`}</section>`;
 }
-function input(name,label,value,attrs='') {
-  return `<label>${label}<input name="${name}" value="${e(value)}" ${attrs}></label>`;
-}
-function legRow(l,i) {
-  const train=l.mode==='train',other=l.mode==='other',multi=!!l.arrival;
-  return `<div class="leg" data-index="${i}">
-    <div class="grid">
-    <label>Mode<select name="mode">${select(modes,l.mode)}</select></label>
-    ${input('number',train?'Train no.':'Transport',vehicleName(l),train?'maxlength="20" placeholder="Train no." list="trains"':other?'maxlength="20"':'disabled')}
-    ${train?`<label>Vehicle<select name="vehicle">${select({C:'C',Engine:'Engine'},l.vehicle)}</select></label>`:input('vehicle','Vehicle',l.vehicle,other?'maxlength="40"':'disabled')}
-    ${input('from','From',l.from,`maxlength="100" placeholder="Station" list="stops${i}"`)}
-    ${input('to','To',l.to,`maxlength="100" placeholder="Station" list="stops${i}"`)}
-    ${input('left','Time left',l.left,'type="time"')}
-    ${input('arrived','Arrived',l.arrived,'type="time"')}
-    ${button('remove','trash3','','plain danger',`aria-label="Remove movement ${i+1}"`)}
-    </div>
-    <div class="legMore"><label><input name="multi" type="checkbox" ${multi?'checked':''}> Multi-day</label>
-      ${multi?input('arrival','Arrival date',l.arrival,`type="date" required min="${offset(active,1)}" max="2199-12-31"`):''}
-      <small class="trainNote"></small><datalist id="stops${i}"></datalist></div>
-    </div>`;
-}
-function drawEditor() {
-  const d=draft,travel=d.kind==='travel',eligible=travel||d.kind==='other';
-  $('#editor').innerHTML=`<div class="options">
-    <label>Day type<select name="kind">${select(labels,d.kind)}</select></label>
-    ${d.kind==='hq'?input('location','HQ location',d.location,'maxlength="120" required'):''}
-    ${d.kind==='other'?input('custom','Custom day type',d.custom,'maxlength="120" required'):''}
-    ${eligible?`<label>TA rate<select name="rate">${select({auto:travel?'Ordinary · Auto':'No TA',ordinary:'Ordinary · Manual',enhanced:'Enhanced'},d.rate)}</select></label>
-    ${d.rate!=='auto'?input('amount','Rate days',d.amount,'inputmode="decimal" maxlength="8" required placeholder="0.00"'):'<output id="calc"></output>'}`:'<small>No TA for this day type</small>'}
-    </div>
-    ${travel?`<div class="movements">
-    <div class="rowTitle"><strong>${icon('signpost-split')} Movements</strong>
-      ${button('copy','copy','Copy','plain','title="Copy movements" '+(d.legs.length?'':'disabled'))}
-      ${button('paste','clipboard','Paste','plain',clipboard?'':'disabled')}
-    </div>
-    <datalist id="trains">${trains.map(t=>`<option value="${t.number}">${e(t.name)}</option>`).join('')}</datalist>
-    ${d.legs.map(legRow).join('')}
-    ${button('add','plus-lg','Add movement','plain add',d.legs.length>=12?'disabled':'')}</div>`:''}
-    <label class="remark">Diary remark<textarea maxlength="600" name="remark" rows="2" placeholder="Work done or purpose of journey">${e(d.remark)}</textarea></label>
-    <div class="saveRow">${saved(active)?button('delete','trash3','Delete','plain danger'):''}<small id="hint" role="status"></small>
-    ${button('cancel','','Cancel','plain')}<button class="primary" type="submit">${icon('floppy')}Save day</button></div>`;
-  document.querySelectorAll('.leg').forEach(el=>schedule(el));
-  calculate();
-}
-function schedule(row,changed) {
-  const l=draft.legs[row.dataset.index];
-  if(l.mode!=='train') return;
-  const train=trains.find(t=>t.number===l.number);
-  row.querySelector('.trainNote').textContent=train?train.name+' · '+train.running_days:l.number.length>=5?'No local match. Enter timings manually.':'';
-  row.querySelector('datalist').innerHTML=train?train.route.map(s=>`<option value="${e(s.code)}">${e(s.name)}</option>`).join(''):'';
-  if(!train||!['number','from','to'].includes(changed)) return;
-  const find=s=>train.route.find(t=>t.code===s.trim().toUpperCase());
-  const a=find(l.from),b=find(l.to);
-  if(a&&b&&train.route.indexOf(b)<=train.route.indexOf(a)) {
-    row.querySelector('.trainNote').textContent='Check station order for this train.';
-    return;
-  }
-  if(a&&changed!=='to') row.querySelector('[name=left]').value=l.left=a.departure||a.arrival||'';
-  if(b&&changed!=='from') row.querySelector('[name=arrived]').value=l.arrived=b.arrival||b.departure||'';
-  if(a&&b&&b.arrival_day>a.departure_day) {
-    l.arrival=offset(active,b.arrival_day-a.departure_day);
-    drawEditor();
-  }
-}
-function calculate() {
-  if($('#calc')) {
-    const elapsed=duration(active,draft.legs);
-    $('#calc').textContent=elapsed===null?'':`${Math.floor(elapsed/60)}h ${pad(elapsed%60)}m · ${decimal(rates(active,draft).ordinary)} days`;
-  }
-  $('#hint').textContent=dirty?'Unsaved changes':'';
-}
-function changed(redraw=false) {
-  dirty=true;
-  if(redraw) drawEditor(); else calculate();
-  try {localStorage.setItem(draftKey,JSON.stringify({active,draft,rev:book.records[active]?.rev}));}
-  catch {$('#hint').textContent='Draft storage full. Back up your records.';}
-}
-function modify(target) {
-  const {name,value}=target,row=target.closest('.leg');
-  let redraw=false;
-  if(row) {
-    const l=draft.legs[row.dataset.index];
-    if(name==='mode') {
-      Object.assign(l,{mode:value,number:'',vehicle:{train:'C',trolley:'Tly',road:'-',other:''}[value]});
-      redraw=true;
-    } else if(name==='multi') {
-      l.arrival=target.checked?offset(active,1):'';
-      redraw=true;
-    } else {
-      l[name]=value;
-      schedule(row,name);
-    }
-  } else {
-    draft[name]=value;
-    if(name==='kind') {
-      if(value==='hq'&&!draft.location) draft.location=profile().hq||'';
-      if(value==='travel'&&!draft.legs.length) draft.legs.push(emptyLeg());
-      redraw=true;
-    }
-    if(name==='rate') redraw=true;
-  }
-  changed(redraw);
-}
-function storeDay(remove=false) {
-  let d=structuredClone(draft);
-  if(!remove) {
-    d.remark=d.remark.trim();
-    if(d.kind!=='travel') {
-      if(saved(active)?.legs.length&&!confirm('This day type removes the saved movements. Continue?')) return;
-      d.legs=[];
-    }
-    else d.legs=d.legs.filter(l=>l.mode!=='train'||l.number||l.from||l.to||l.arrival||l.left||l.arrived);
-    if(!['travel','other'].includes(d.kind)) d.rate='auto';
-    if(d.rate==='auto') d.amount='';
-    if(d.kind!=='hq') d.location='';
-    if(d.kind!=='other') d.custom='';
-    validateDay(active,d);
-    if(d.legs.some(l=>!l.arrival&&l.left>l.arrived)) {
-      if(!confirm('Arrival is earlier than departure. Record it on the following date?')) return;
-      d.legs.forEach(l=>{if(!l.arrival&&l.left>l.arrived) l.arrival=offset(active,1);});
-    }
-  }
-  commit(edit(book,active,remove?null:d));
-  localStorage.removeItem(draftKey);
-  dirty=false;
-  active=null;
-  render();
-  notify(remove?'Entry removed':'Day saved on this device');
-}
-
 function showTimetable() {
   popup('Train timetables',`<p>Offline 2026 catalogue · ${trains.length} trains · selected stops only. Verify timings before claiming.</p>
     <label>Train number or route<input id="search" type="search" placeholder="Search trains"></label><div id="routes"></div>`);
@@ -273,15 +128,23 @@ function showTimetable() {
   filter();
   $('#search').oninput=filter;
 }
+
 function showProfile() {
-  popup('TA profile',`<p>These details appear on your reports and in backups.</p><form id="profile"><div class="profileFields">
-    ${Object.entries(fields).map(([id,label])=>input(id,label,profile()[id]||'','maxlength="120"')).join('')}</div>
-    <div class="saveRow">${button('close','','Cancel','plain')}<button class="primary">Save profile</button></div></form>`);
+  const hints={pay:'Use up to two decimal places.',submitted:'Printed after “Submitted to” on the Weekly Diary.',footer:'Printed below the diary.'};
+  popup('Travelling Allowance Journal',`<p>These details are used in the TA Journal and Weekly Diary for every month.</p>
+    <form id="profile"><div class="profile-fields">
+    ${Object.entries(fields).map(([id,label])=>`<div class="profile-field-row">
+      <label for="taProfile-${id}" class="form-label fw-semibold">${label}</label>
+      <input id="taProfile-${id}" class="form-control" name="${id}" value="${e(profile()[id])}" maxlength="120" ${id==='pay'?'inputmode="decimal"':''}>
+      <div class="form-text">${hints[id]||''}</div></div>`).join('')}</div>
+    <div class="saveRow">${button('close','','Cancel','plain')}<button class="primary">Save TA details</button></div></form>`);
 }
-function focusDay() {
-  if(!active) return;
-  const el=$('#d'+active);
-  if(el.getBoundingClientRect().bottom>innerHeight||el.getBoundingClientRect().top<0) el.scrollIntoView({block:'start'});
+function showProgress(element) {
+  progressElement=element;
+  popup('Daily Progress · '+fmt(element.dataset.day),`<form id="daily">
+    <label>Work done<textarea rows="6" maxlength="600" name="progress">${e(element.querySelector('[name=progress]').value)}</textarea></label>
+    <p>Use this text as the default diary remark. A separate diary edit takes priority. Select Save diary to keep the changes.</p>
+    <div class="saveRow">${button('close','','Cancel','plain')}<button class="primary">Apply progress</button></div></form>`);
 }
 async function act(b) {
   const {action,date}=b.dataset;
@@ -300,83 +163,66 @@ async function act(b) {
       <p><b>iPhone or iPad</b> · Open in Safari, tap Share, then Add to Home Screen.</p><p>${ready?'This copy is available offline.':'Finish loading online over HTTPS or localhost for offline use.'} Back up your records before switching browsers or installing in a separate storage space.</p>`);
     return;
   }
-  if(action==='backup') {
-    if(dirty) return notify('Save or cancel the current day before backup or sync.');
-    return backup({popup,modal,notify,book,commit:next=>{commit(next);if(active) fresh(active);render();},prefix,e});
-  }
-  if(action==='print'||action==='excel') {
-    if(dirty) return notify('Save or cancel your changes before exporting.');
-    const data=report(book,month);
-    if(action==='print') await printReport(data,view);
-    else await excelReport(data,view);
+
+  if(action==='progress') return showProgress(b.closest('[data-day]'));
+  if(action==='clear') {
+    const day=b.closest('[data-day]');
+    if(confirm('Clear movements, progress, rates and remarks for '+fmt(day.dataset.day)+'?')) editor.clear(day);
     return;
   }
-  if(action==='add') {draft.legs.push(emptyLeg()); changed(true);return;}
-  if(action==='copy') {
-    clipboard={date:active,legs:structuredClone(draft.legs)};
-    $('[data-action=paste]').disabled=false;
-    return notify('Movements copied');
+  if(editor.dirty()) return notify('Select Save diary to keep your changes before continuing.');
+  if(action==='backup') return backup({popup,modal,notify:message=>{
+    sessionStorage.setItem(prefix+'backupStatus',message);
+    location.reload();
+  },book,commit:next=>{
+    commit(next);
+  },prefix,e});
+  if(action==='print') return printReport(report(book,month),view);
+  if(action==='excel') return excelReport(report(book,month),view);
+  if(['ta','diary','edit'].includes(action)) {
+    showView(action==='ta'?'ta':'diary',date);
+    if(!date) window.scrollTo(0,0);
   }
-  if(action==='paste') {
-    const existing=draft.legs.filter(l=>JSON.stringify(l)!==JSON.stringify(emptyLeg()));
-    if(existing.length+clipboard.legs.length>12) return notify('Each day can have up to 12 movements.');
-    draft.legs=existing.concat(clipboard.legs.map(l=>({...l,arrival:l.arrival?offset(active,distance(clipboard.date,l.arrival)):''})));
-    changed(true);return;
-  }
-  if(action==='remove') {
-    draft.legs.splice(Number(b.closest('.leg').dataset.index),1);
-    changed(true);return;
-  }
-  if(action==='delete') {
-    if(confirm('Delete the saved entry for '+fmt(active)+'?')) storeDay(true);
-    return;
-  }
-  if(!discard()) return;
-  switch(action) {
-    case 'ta': case 'diary': view=action;break;
-    case 'edit': view='diary';changeMonth(month,date);break;
-    case 'prev': case 'next': changeMonth(shiftMonth(month,action==='prev'?-1:1));break;
-    case 'today': changeMonth(today().slice(0,7));break;
-    case 'week': week=Number(b.dataset.week);active=null;break;
-    case 'cancel': active=null;localStorage.removeItem(draftKey);break;
-    case 'day': if(active===date) active=null;else fresh(date);break;
-    default:return;
-  }
-  render();
-  if(['day','edit','today'].includes(action)) focusDay();
-}
-function error(err) {
-  const message=err.name==='QuotaExceededError'?'Storage full. Download a backup before making more changes.':err.message;
-  if($('#hint')&&dirty) $('#hint').textContent=message;
-  else notify(message);
 }
 document.addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-action]');
-  if(b) act(b).catch(error);
-});
-app.addEventListener('input',ev=>{
-  if(ev.target.closest('#editor')) modify(ev.target);
-});
-app.addEventListener('change',ev=>{
-  if(ev.target.type==='month') {
-    if(!safeDate(ev.target.value)||!discard()) {ev.target.value=month;return;}
-    changeMonth(ev.target.value);render();
+  const link=ev.target.closest('[data-weekly-diary] a[href]');
+  if(link&&['#profile','#timetable','#print','#excel'].includes(link.getAttribute('href'))) {
+    ev.preventDefault();
+    act({dataset:{action:link.hash.slice(1)}}).catch(err=>notify(err.message));
+    return;
   }
+  const b=ev.target.closest('[data-action]');
+  if(b) act(b).catch(err=>notify(err.message));
 });
 document.addEventListener('submit',ev=>{
   ev.preventDefault();
+  const f=ev.target;
   try {
-    if(ev.target.id==='editor') storeDay();
-    if(ev.target.id==='profile') {
-      commit(edit(book,'profile',Object.fromEntries(new FormData(ev.target))));
-      modal.close();render();notify('Profile saved');
+    if(f.matches('.weekly-diary-filters')) return loadMonth(f.elements.month.value);
+    if(f.id==='daily') {
+      editor.progress(progressElement,f.elements.progress.value.trim());
+      modal.close();
     }
-  } catch(err) {error(err);}
+    if(f.id==='profile') {
+      const p=Object.fromEntries(new FormData(f));
+      if(p.pay&&!/^\d+(?:\.\d{1,2})?$/.test(p.pay)) throw Error('Enter numeric pay with up to two decimal places.');
+      commit(edit(book,'profile',p));
+      $('#weeklyDiaryOperator option').textContent=context(book,month).operator.name;
+      editor.profile(p);
+      if(view==='ta') showView('ta');
+      modal.close();notify('TA details saved');
+    }
+  } catch(err) {
+    if(modal.open) {
+      const error=modal.querySelector('[role=alert]')||document.createElement('p');
+      error.setAttribute('role','alert');error.textContent=err.message;
+      f.querySelector('.saveRow')?.before(error);
+    } else notify(err.message);
+  }
 });
-window.addEventListener('beforeunload',ev=>{if(dirty){ev.preventDefault();ev.returnValue=true;}});
 window.addEventListener('storage',ev=>{
   if(ev.key!==key) return;
-  if(dirty) notify('Another window changed this diary. Reload before saving.');
+  if(editor?.dirty()) notify('Another window changed this diary. Reload to review your draft.');
   else location.reload();
 });
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installEvent=ev;});
@@ -385,15 +231,26 @@ async function start() {
   try {
     original=localStorage.getItem(key);
     book=original===null?emptyBook():parseBook(original);
-    changeMonth(month);
-    const raw=localStorage.getItem(draftKey);
-    if(raw) {
-      const {active:date,draft:value,rev}=JSON.parse(raw);
-      if(confirm('Restore the unsaved draft for '+fmt(date)+'?'+(book.records[date]?.rev!==rev?' The saved entry has changed. Review before saving.':''))) {
-        changeMonth(date.slice(0,7),date);draft=value;dirty=true;
-      } else localStorage.removeItem(draftKey);
+
+    const legacy=localStorage.getItem(draftKey);
+    if(legacy) {
+      const {active,draft,rev}=JSON.parse(legacy);
+      const mk=active.slice(0,7);
+      const dest=`weeklyDiaryDraft:v1:${location.pathname}:local:${mk}`;
+      if(!localStorage.getItem(dest)) {
+        const row=toDay(active,{value:draft,rev},mk);
+        localStorage.setItem(dest,JSON.stringify({schema:1,savedAt:Date.now(),days:[{...row,day_remark:draft.remark}]}));
+        localStorage.removeItem(draftKey);
+      }
     }
-    render();
+    app.innerHTML=`<div id="weekly">${renderForm(context(book,month),e,Boolean(timetableApi))}</div>
+      <div class="weekly-diary-page" id="journal" hidden></div>
+      <footer>${icon('device-ssd')} Saved on this device · <span id="offline">Local storage</span></footer>`;
+    editor=mountDiary(context(book,month),request);
+    editor.refreshReadiness();
+    showView(view);
+    const backupStatus=sessionStorage.getItem(prefix+'backupStatus');
+    if(backupStatus) {sessionStorage.removeItem(prefix+'backupStatus');notify(backupStatus);}
   } catch(err) {
     app.textContent='Cannot load diary. Check browser storage permissions. '+err.message;
     return;
@@ -405,7 +262,7 @@ async function start() {
   }
   try {
     trains=(await (await fetch('./trains.json')).json()).trains;
-    if(!dirty&&$('#editor')) drawEditor();
+
   } catch {notify('Timetables unavailable. Enter timings manually.');}
 }
 start();

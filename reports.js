@@ -2,6 +2,10 @@ import {fmt,monthTitle,decimal,vehicleName} from './model.js';
 import {certificates} from './certificate.js';
 
 const railway='दक्षिण रेलवे / SOUTHERN RAILWAY';
+const ref='जी. ए. (बड़ा) / G. A31 Large';
+const formNo='एस.आर.सी./जी.1677/जी.6 (पुराना) संशोधित 98 / SRC/G. 1677/G. 6 (Old) Rev. 98';
+const instruction='सभी प्रकार के वाहनों के संचालन नीचे दर्शाये जाएं / Movements by all modes should be shown below';
+const station='स्टेशन / Station', noDays='कितने दिन / No. of days';
 const dateText=d=>d.split('-').reverse().join('/');
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const headers={
@@ -18,8 +22,8 @@ function pages(data,view) {
     ['वेतन / Pay',p.pay,'शाखा / Branch',p.branch]
   ];
   return (ta?[data.claims]:data.calendar).map((days,index)=>{
-    const title=ta?'यात्रा भत्ता जर्नल / TRAVELLING ALLOWANCE JOURNAL · G.A31':
-      `G.54 · Diary of ${p.name||'________________'} ${p.designation||''} for the week ending ${dateText(days[6].date)}`;
+    const title=ta?'यात्रा भत्ता जर्नल / TRAVELLING ALLOWANCE JOURNAL':
+      `Diary of ${p.name||'________________'} ${p.designation||''} for the week ending - ${dateText(days[0].date)} – ${dateText(days[6].date)}`;
     const rows=[];
     for(const d of days) {
       const legs=d.legs.length?d.legs:[{from:d.location}];
@@ -27,7 +31,9 @@ function pages(data,view) {
         const label=l.mode?vehicleName(l):'';
         const cols=ta?[label,l.left,l.arrived,l.from,l.to,d.enhanced||'',d.ordinary||'']:
           [l.from,l.to,label,l.vehicle,l.left,l.arrived];
-        rows.push({values:[dateText(d.date),...cols,d.text],span:legs.length,first:i===0});
+        const stationary=!ta&&!l.mode&&['rest','nh','leave','other'].includes(d.kind);
+        if(!ta&&d.kind==='hq'&&!l.mode) cols.fill('-',1);
+        rows.push({values:[dateText(d.date),...cols,d.text],span:legs.length,first:i===0,stationary});
       });
     }
     const signatures=ta?['नियंत्रण अधिकारी / Controlling Officer','कार्यालय प्रधान / Head of Office','कर्मचारी के हस्ताक्षर / Employee signature']:
@@ -38,16 +44,32 @@ function pages(data,view) {
   });
 }
 const merged=(ta,i)=>i===0||(ta?i>=6:i===7);
+// Column coordinates are shared by the browser print layout and the Excel sheets.
+function headerRows(p,ta) {
+  const h=p.head;
+  return ta?[
+    [[1,h[0],1,2],[2,h[1],1,2],[3,h[2],1,2],[4,h[3],1,2],[5,station,2],[7,noDays,2],[9,h[8],1,2]],
+    [[5,h[4]],[6,h[5]],[7,h[6]+' Rate'],[8,h[7]+' Rate']]
+  ]:[
+    [[1,railway,2],[3,p.title,5],[8,'G.54']],
+    [[1,h[0],1,2],[2,station,2],[4,h[3],1,2],[5,h[4],1,2],[6,h[5],1,2],[7,h[6],1,2],[8,h[7],1,2]],
+    [[2,h[1]],[3,h[2]]]
+  ];
+}
 export async function printReport(data,view) {
   const ta=view==='ta';
   const paper=document.querySelector('#paper');
   paper.innerHTML=`<style>@page{size:A4 ${ta?'portrait':'landscape'};margin:10mm}</style>`+
-    pages(data,view).map(p=>`<section class="${view}"><h2>${railway}<br>${esc(p.title)}</h2>
-    ${ta?`<table>${p.identity.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`:''}
+    pages(data,view).map(p=>`<section class="${view}">
+    ${ta?`<div class="ta-title"><span>${railway}</span><span>${ref}</span></div>
+    <div style="text-align:right">${formNo}</div><h2>${p.title}</h2>
+    <table class="identity">${p.identity.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>
+    <div class="form-note">${instruction}</div>`:''}
     <table><colgroup>${p.widths.map(w=>`<col style="width:${w}%">`).join('')}</colgroup>
-    <thead><tr>${p.head.map(s=>`<th>${s}</th>`).join('')}</tr></thead>
+    <thead>${headerRows(p,ta).map(row=>`<tr>${row.map(([,v,w=1,h=1])=>`<th colspan="${w}" rowspan="${h}">${esc(v)}</th>`).join('')}</tr>`).join('')}</thead>
     <tbody>${p.rows.map(r=>'<tr>'+r.values.map((v,i)=>{
       if(merged(ta,i)&&!r.first) return '';
+      if(r.stationary&&i>0) return i===1?`<td colspan="7">${esc(r.values.at(-1))}</td>`:'';
       return `<td rowspan="${merged(ta,i)?r.span:1}" class="${i===r.values.length-1?'purpose':''}">${esc(typeof v==='number'?decimal(v):v)||'&nbsp;'}</td>`;
     }).join('')+'</tr>').join('')}
     ${ta?`<tr><th colspan="6">Total</th><th>${decimal(data.enhanced)}</th><th>${decimal(data.ordinary)}</th><th></th></tr>`:''}
@@ -97,21 +119,36 @@ export async function excelReport(data,view) {
       if(border) c.border={left:edge,right:edge,top:edge,bottom:edge};
       return c;
     };
-    cell(1,1,railway,n,1,true);
-    cell(2,1,p.title,n,1,true);
-    sh.getRow(1).height=22;sh.getRow(2).height=32;
-    let r=3;
-    for(const row of p.identity) {
-      for(const [i,c,w] of [[0,1,2],[1,3,3],[2,6,2],[3,8,2]]) cell(r,c,row[i],w,1,i%2===0,true);
-      sh.getRow(r++).height=32;
+    let r=1;
+    if(ta) {
+      cell(1,1,railway,5,1,true);cell(1,6,ref,4,1,true);
+      cell(2,1,formNo,n,1).alignment={horizontal:'right'};
+      cell(3,1,p.title,n,1,true);
+      sh.getRow(1).height=22;sh.getRow(3).height=26;
+      r=4;
+      for(const row of p.identity) {
+        for(const [i,c,w] of [[0,1,2],[1,3,3],[2,6,2],[3,8,2]]) {
+          const field=cell(r,c,row[i],w,1,i%2===1,false,true);
+          if(i%2===1) field.border={bottom:{style:'thin'}};
+        }
+        sh.getRow(r++).height=30;
+      }
+      cell(r,1,instruction,n,1);sh.getRow(r++).height=22;
     }
-    sh.pageSetup.printTitlesRow='1:'+r;
-    p.head.forEach((v,i)=>cell(r,i+1,v,1,1,true,true));
-    sh.getRow(r++).height=46;
+    for(const group of headerRows(p,ta)){
+      group.forEach(([col,v,width=1,height=1])=>cell(r,col,v,width,height,true,true));
+      sh.getRow(r).height=r===1?38:32;
+      r++;
+    }
+    sh.pageSetup.printTitlesRow='1:'+(r-1);
     const first=r;
     for(const row of p.rows) {
       row.values.forEach((v,i)=>{
         if(merged(ta,i)&&!row.first) return;
+        if(row.stationary&&i>0) {
+          if(i===1) cell(r,2,row.values.at(-1),7,1,true,true);
+          return;
+        }
         const c=cell(r,i+1,v,1,merged(ta,i)?row.span:1,false,true,i===n-1);
         if(typeof v==='number') c.numFmt='0.00##';
         if(i===0) {

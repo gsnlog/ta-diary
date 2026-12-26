@@ -1,5 +1,7 @@
 # TA & Diary
 
+[Open TA & Diary on GitHub Pages](https://gsnlog.github.io/ta-diary/)
+
 An installable Southern Railway G.54 weekly diary and monthly Travelling Allowance journal for one employee per browser profile. The site is static. GitHub hosts the application files. Entries stay in browser storage until you deliberately share, export or sync them.
 
 ## Publish the app
@@ -14,13 +16,18 @@ To preview from the source workspace on a Windows PC with Python 3, run **Start 
 ## Record work and travel
 
 - Fill in **TA profile**. The current profile appears on reports, including reports for previous months.
-- In **Weekly Diary**, select the month, week and day. Weeks begin on Sunday. The same date in adjacent month views shares a single record.
-- Choose travel, HQ, rest, national holiday, leave or another day type. For a remark without travel, leave the initial movement blank. Use **Add movement** for up to 12 legs. **Copy** and **Paste** transfer the movements between dates, preserving arrival offsets.
-- For train travel, choose a train number and station codes to suggest times. The bundled 2026 timetable covers 77 trains and selected stops from the reference project. Check the times and edit them as needed. For longer trips, select **Multi-day** and set an arrival date.
-- Select **Save day**. An unsaved draft can be recovered on reload. Reports and backups include saved records only.
+- In **Weekly Diary**, select the month and press **Load diary**. Use the week index to jump to any Sunday–Saturday block. Dates shared between adjacent months use the same record.
+- Choose travel, HQ, rest, national holiday, leave or another day type. For a remark without travel, type in the remark area without adding a movement. Use **Add movement** for up to 12 legs. **Copy day** and **Paste day** transfer movements between dates. The controls on each movement also copy or paste a single leg.
+- Use **Daily Progress** for the default work description. Edit the diary remark separately or clear the override to use the original progress text.
+- For train travel, type a five-digit train number, then choose the departure and arrival stations. The bundled 2026 timetable covers 77 trains and selected stops. Check the times and edit them as needed. For longer trips, select **Multi-day Movement** and set an arrival date. Complete the destination and arrival time on the arrival date.
+- Open **Readiness checklist** to review missing information. Use **Save diary** for all changed dates. Unsaved changes can be recovered from a local draft for up to seven days. Reports and backups include saved records only.
 - **TA Journal** shows the selected calendar month's ordinary and enhanced rate days. The calculation follows the reference project's elapsed-time bands. Up to six hours counts as 0.30 days, over six through twelve as 0.70 and over twelve as 1.00. You can select manual ordinary or enhanced days. These are rate-day totals. No monetary pay rates are assumed.
 - Multi-day journeys appear across the travel dates. Automatic days belong to the departure date. Check each subsequent date and enter a manual rate where needed.
-- **Export Excel** downloads an XLSX file for the current view. **Print / PDF** opens the browser print dialog. Select A4, disable browser headers and footers, and choose Save as PDF where available. Check page breaks and signatures on dense reports.
+- **Export Excel** downloads an XLSX file for the current view. **Export PDF** opens the browser print dialog. Select A4, disable browser headers and footers, and choose Save as PDF where available. Check page breaks and signatures on dense reports.
+
+This version keeps the same storage keys and accepts backups from the previous PWA. To refresh an installed copy, save your changes, close all tabs and installed windows for this app, then reopen online. Keep site data intact.
+
+The **Local** timetable works offline. **Auto** uses local data first. The optional **API** setting requires a public HTTPS timetable service configured in `config.js` as `timetableApi`. The app appends the train number to that URL and expects JSON with the same route structure as `trains.json`. Never include a private service key in the public site.
 
 ## Transfer records using Gmail or another file service
 

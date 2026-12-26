@@ -28,7 +28,7 @@ export const blank = () => ({kind:'travel',location:'',custom:'',remark:'',legs:
 export const emptyLeg = () => ({mode:'train',number:'',vehicle:'C',from:'',to:'',left:'',arrived:'',arrival:''});
 export const vehicleName = l => ({road:'RD',trolley:'Trolley'})[l.mode] || l.number;
 export const dayLabel = d => d.kind==='other'?d.custom:d.kind==='nh'?'NH':labels[d.kind];
-export const purpose = d => d.remark || (d.kind==='travel'?'':dayLabel(d));
+export const purpose = d => d.remark || d.progress || (d.kind==='travel'?'':dayLabel(d));
 const minutes = time => Number(time.slice(0,2))*60+Number(time.slice(3));
 export function duration(date, legs) {
   if (!legs.length) return null;
@@ -36,7 +36,7 @@ export function duration(date, legs) {
   for (const l of legs) {
     if(!l.left || !l.arrived) return null;
     let start=minutes(l.left);
-    const days=l.arrival?distance(date,l.arrival):Number(l.arrived<l.left);
+    const days=l.arrival?distance(date,l.arrival):l.offset||Number(l.arrived<l.left);
     const rollover=Math.max(0,Math.ceil((end-start)/1440));
     end=minutes(l.arrived)+(days+rollover)*1440;
   }
@@ -54,6 +54,7 @@ const validTime = t => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t);
 const has = (obj,key) => typeof key==='string' && Object.hasOwn(obj,key);
 const str = (s,n=120) => typeof s==='string' && s.length<=n;
 export function validateDay(date,d) {
+  if(d?.progress!==undefined&&!str(d.progress,600)) throw Error('Invalid Daily Progress.');
   if(!validDate(date)||!d||!has(labels,d.kind)||!str(d.remark,600)||!str(d.custom)||!str(d.location)||
     !Array.isArray(d.legs)||d.legs.length>12||!['auto','ordinary','enhanced'].includes(d.rate)||!str(d.amount,10))
     throw Error('Invalid entry for '+date);
@@ -63,9 +64,11 @@ export function validateDay(date,d) {
   if(!['travel','other'].includes(d.kind)&&d.rate!=='auto') throw Error('This day type has no TA.');
   if(d.rate!=='auto'&&!/^(?:\d{1,3}(?:\.\d{1,4})?|\.\d{1,4})$/.test(d.amount))
     throw Error('Enter rate days from 0 to 999.9999, using up to four decimal places.');
-  if(d.kind==='travel'&&!d.legs.length&&!d.remark.trim()&&d.rate==='auto')
+  if(d.kind==='travel'&&!d.legs.length&&!d.remark.trim()&&!d.progress&&d.rate==='auto')
     throw Error('Enter a diary remark or add a movement.');
   for(const l of d.legs) {
+    if(l?.offset!==undefined&&(!Number.isInteger(l.offset)||l.offset<0||l.offset>8)) throw Error('Invalid train day offset.');
+    if(l?.running!==undefined&&!str(l.running,300)||l?.source!==undefined&&!str(l.source,40)) throw Error('Invalid train details.');
     if(!l||!has(modes,l.mode)||!str(l.from,100)||!str(l.to,100)||!str(l.number,20)||!str(l.vehicle,40)||
       !l.from.trim()||!l.to.trim()||!vehicleName(l).trim()||!l.vehicle.trim()||
       !str(l.left,5)||!str(l.arrived,5)||!validTime(l.left)||!validTime(l.arrived)||!str(l.arrival,10))
@@ -124,16 +127,17 @@ export function report(book,month) {
   for(const [date,d] of Object.entries(saved).sort(([a],[b])=>a.localeCompare(b))) {
     for(const leg of d.legs) {
       const last=leg.arrival||date;
+      const shared=leg.arrival?Object.keys(saved).filter(k=>k>=date&&k<=last).sort().map(k=>saved[k].remark).find(Boolean):'';
       for(const [key,row] of Object.entries(days)) {
         if(key<date||key>last) continue;
         row.legs.push({...leg,from:key===date?leg.from:'–',left:key===date?leg.left:'–',
           to:key===last?leg.to:'–',arrived:key===last?leg.arrived:'–'});
-        if(key!==date&&!row.remark) row.text=d.remark;
+        if(!row.remark&&shared) row.text=shared;
       }
     }
   }
   const claims=Object.values(days).filter(d=>d.date.startsWith(month)&&
-    (d.legs.length||d.ordinary||d.enhanced||(d.saved&&d.kind==='travel')));
+    (d.legs.length||d.ordinary||d.enhanced||(d.saved&&d.kind==='travel'&&(d.remark||d.rate!=='auto'))));
   const total=key=>Math.round(claims.reduce((s,d)=>s+d[key],0)*10000)/10000;
   return {month,profile:book.records.profile?.value||{},calendar:calendar.map(w=>w.map(k=>days[k])),
     claims,ordinary:total('ordinary'),enhanced:total('enhanced')};

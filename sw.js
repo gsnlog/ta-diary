@@ -1,6 +1,8 @@
 const prefix='sr-diary:'+self.registration.scope+':';
-const cacheName=prefix+'v1';
+const cacheName=prefix+'v2';
 const files=['./','./index.html','./app.js','./style.css','./config.js','./model.js','./reports.js',
+  './weekly.js','./form.js','./diary-store.js','./vendor/bootstrap.min.css','./vendor/bootstrap.bundle.min.js',
+  './vendor/desktop-ui.css','./vendor/weekly-diary.css',
   './backup.js','./certificate.js','./trains.json','./manifest.webmanifest',
   './icons/icon-192.png','./icons/icon-180.png','./icons/icon-512.png','./icons/maskable.png',
   './vendor/icons.css','./vendor/bootstrap-icons.woff2','./vendor/exceljs.min.js',
