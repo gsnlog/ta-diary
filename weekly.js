@@ -13,7 +13,8 @@ export function mountDiary(diary, request) {
       if (!show && scrollActions.contains(document.activeElement)) {
         const active = document.activeElement;
         const original = active === secondarySaveButton ? saveButton
-          : [...primaryActions.querySelectorAll('a')].find(link => link.href === active.href);
+          : [...primaryActions.querySelectorAll('[data-action]')].find(button =>
+              button.dataset.action === active.dataset.action && button.dataset.report === active.dataset.report);
         original?.focus({preventScroll: true});
       }
       scrollActions.hidden = !show;

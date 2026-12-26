@@ -1,7 +1,7 @@
 // Adapted from templates/weekly_diary.html in the supplied Asset Management app.
 const types = {travel:'Travel',multi_day:'Multi-day Movement',rest:'Rest',nh:'NH',leave:'Leave',hq:'HQ',other:'Other'};
 const dayOptions=day=>Object.entries(types).map(([key,text])=>`<option value="${key}" ${day.day_type===key?'selected':''}>${text}</option>`).join('');
-export function renderForm(diary,e,apiEnabled) {
+export function renderForm(diary,e,apiEnabled,downloads) {
   return `<section class="weekly-diary-page" data-weekly-diary data-viewer-id="${e(location.pathname)}" data-profile-url="#profile" data-rate-display="ordinary" data-timetable-source="local" data-max-legs-per-day="12">
   <section class="weekly-diary-panel weekly-diary-overview" aria-label="Diary overview">
   <header class="weekly-diary-heading">
@@ -29,8 +29,7 @@ export function renderForm(diary,e,apiEnabled) {
     </form>
     <div class="weekly-diary-actions" data-diary-primary-actions>
       <button id="saveWeeklyDiary" class="btn btn-primary" type="button"><i class="bi bi-floppy"></i> Save diary</button>
-      <a class="btn btn-outline-success" data-diary-export href="#excel"><i class="bi bi-file-earmark-excel"></i> Export Excel</a>
-      <a class="btn btn-outline-primary" data-diary-export href="#print"><i class="bi bi-file-earmark-pdf"></i> Export PDF</a>
+      ${downloads}
     </div>
     <p id="weeklyDiaryStatus" role="status" aria-live="polite">Save diary changes before exporting.</p>
     <p class="weekly-diary-save-history" id="weeklyDiarySaveHistory" role="status" aria-live="polite"></p>
@@ -97,8 +96,7 @@ export function renderForm(diary,e,apiEnabled) {
         ${diary.weeks.map((week,index)=>`<a href="#week-${e(week.end)}"><strong>${String(index+1).padStart(2,'0')}</strong><small>${e(week.start_display)}–${e(week.end_display)}</small></a>`).join('')}
         <div class="weekly-diary-scroll-actions" data-diary-scroll-actions role="group" aria-label="Diary actions" hidden>
           <button class="btn btn-primary" type="button" data-diary-save-secondary><i class="bi bi-floppy" aria-hidden="true"></i> Save diary</button>
-          <a class="btn btn-outline-primary" data-diary-export href="#print"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Export PDF</a>
-          <a class="btn btn-outline-success" data-diary-export href="#excel"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Export Excel</a>
+          ${downloads}
           <small data-diary-secondary-status></small>
         </div>
       </nav>

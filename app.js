@@ -3,7 +3,7 @@ import {renderForm} from './form.js';
 import {mountDiary} from './weekly.js';
 import {context,checklist,saveChanges,toDay} from './diary-store.js';
 import {timetableApi} from './config.js';
-import {printReport,excelReport} from './reports.js';
+import {printReport,excelReport,pdfReport} from './reports.js';
 import {backup} from './backup.js';
 
 const $=s=>document.querySelector(s);
@@ -42,6 +42,17 @@ function commit(next) {
 }
 
 const month=safeDate(params.get('month'))?params.get('month'):today().slice(0,7);
+function downloads(current) {
+  const controls=['diary','ta'].map(id=>{
+    const name=id==='ta'?'TA':'Diary';
+    const tag='data-report="'+id+'"';
+    return button('excel','file-earmark-excel',name+' Excel','btn btn-outline-success',tag)+
+      button('pdf','file-earmark-pdf',name+' PDF','btn btn-outline-primary',tag);
+  }).join('');
+  const title=current==='ta'?'Print TA journal':'Print weekly diary';
+  return '<div class="report-downloads" role="group" aria-label="Download reports">'+controls+'</div>'+
+    button('print','printer','','btn btn-outline-secondary','title="'+title+'" aria-label="'+title+'"');
+}
 window.DesktopUI={toast:notify,notify,setBusy:()=>{},approve:message=>Promise.resolve(confirm(message))};
 function showView(next,date) {
   view=next;
@@ -59,8 +70,7 @@ function showView(next,date) {
       <div class="weekly-diary-toolbar">
         <form class="weekly-diary-filters"><label>Month<input type="month" name="month" required value="${month}"></label><button class="btn btn-outline-primary">Load journal</button></form>
         <div class="weekly-diary-actions">
-          ${button('excel','file-earmark-excel','Export Excel','btn btn-outline-success')}
-          ${button('print','file-earmark-pdf','Export PDF','btn btn-outline-primary')}
+          ${downloads('ta')}
         </div>
       </div></section>${journal(data)}`;
   } else $('#journal').replaceChildren();
@@ -177,8 +187,17 @@ async function act(b) {
   },book,commit:next=>{
     commit(next);
   },prefix,e});
-  if(action==='print') return printReport(report(book,month),view);
-  if(action==='excel') return excelReport(report(book,month),view);
+  if(['print','pdf','excel'].includes(action)) {
+    const selected=$(view==='ta'?'#journal [name=month]':'#weeklyDiaryMonth');
+    if(selected.value!==month) return notify('Load the selected month before exporting.');
+    const id=b.dataset.report||view;
+    const create={print:printReport,pdf:pdfReport,excel:excelReport}[action];
+    b.disabled=true;
+    b.setAttribute('aria-busy','true');
+    try {await create(report(book,month),id);}
+    finally {b.disabled=false;b.removeAttribute('aria-busy');}
+    return;
+  }
   if(['ta','diary','edit'].includes(action)) {
     showView(action==='ta'?'ta':'diary',date);
     if(!date) window.scrollTo(0,0);
@@ -186,7 +205,7 @@ async function act(b) {
 }
 document.addEventListener('click',ev=>{
   const link=ev.target.closest('[data-weekly-diary] a[href]');
-  if(link&&['#profile','#timetable','#print','#excel'].includes(link.getAttribute('href'))) {
+  if(link&&['#profile','#timetable'].includes(link.getAttribute('href'))) {
     ev.preventDefault();
     act({dataset:{action:link.hash.slice(1)}}).catch(err=>notify(err.message));
     return;
@@ -243,7 +262,7 @@ async function start() {
         localStorage.removeItem(draftKey);
       }
     }
-    app.innerHTML=`<div id="weekly">${renderForm(context(book,month),e,Boolean(timetableApi))}</div>
+    app.innerHTML=`<div id="weekly">${renderForm(context(book,month),e,Boolean(timetableApi),downloads('diary'))}</div>
       <div class="weekly-diary-page" id="journal" hidden></div>
       <footer>${icon('device-ssd')} Saved on this device · <span id="offline">Local storage</span></footer>`;
     editor=mountDiary(context(book,month),request);

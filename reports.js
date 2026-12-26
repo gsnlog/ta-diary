@@ -91,6 +91,120 @@ export async function printReport(data,view) {
   }
   window.print();
 }
+let pdfResources;
+async function loadPdfResources() {
+  const fonts={
+    Carlito:{normal:'Carlito-Regular.ttf',bold:'Carlito-Bold.ttf'},
+    Deva:{normal:'NotoSansDevanagari-Regular.ttf',bold:'NotoSansDevanagari-Bold.ttf'}
+  };
+  const vfs={};
+  const script=new Promise((resolve,reject)=>{
+    if(window.pdfMake) return resolve();
+    const s=document.createElement('script');
+    s.src='./vendor/pdfmake.min.js';
+    s.onload=resolve;
+    s.onerror=()=>reject(Error('PDF library unavailable. Reopen the app online.'));
+    document.head.append(s);
+  });
+  const files=Object.values(fonts).flatMap(f=>Object.values(f));
+  await Promise.all([script,...files.map(async file=>{
+    const result=await fetch('./vendor/'+file);
+    if(!result.ok) throw Error('PDF fonts unavailable. Reopen the app online.');
+    vfs[file]=new Uint8Array(await result.arrayBuffer());
+  })]);
+  return {fonts,vfs};
+}
+
+function pdfText(value) {
+  // Preserve Hindi shaping and keep the Latin text selectable in the PDF.
+  return String(value??'').split(/([\u0900-\u097f\u200c\u200d\u20b9]+)/u)
+    .map((text,i)=>({text,font:i%2?'Deva':'Carlito'}));
+}
+function pdfPage(p,ta,index) {
+  const content=[],n=p.head.length;
+  const text=(value,extra={})=>({text:pdfText(value),...extra});
+  if(ta) {
+    content.push(
+      {columns:[text(railway,{bold:true}),text(ref,{bold:true,alignment:'right'})]},
+      text(formNo,{alignment:'right',fontSize:7}),
+      text(p.title,{bold:true,fontSize:12,alignment:'center',margin:[0,8,0,7]}),
+      {table:{widths:['22%','24%','28%','26%'],body:p.identity.map(row=>
+        row.map((v,i)=>text(v,{bold:i%2===1,border:[false,false,false,i%2===1]})))},
+        layout:{hLineWidth:()=>0.5,vLineWidth:()=>0,paddingBottom:()=>2}},
+      text(instruction,{alignment:'center',margin:[0,8,0,4]})
+    );
+  }
+  const blankRow=()=>Array.from({length:n},()=>({}));
+  const headings=headerRows(p,ta);
+  const body=headings.map(group=>{
+    const row=blankRow();
+    for(const [col,label,w=1,h=1] of group) {
+      const title=label===railway?label.replace(' / ',' /\n'):label;
+      row[col-1]=text(title,{bold:true,colSpan:w,rowSpan:h,alignment:'center'});
+    }
+    return row;
+  });
+  for(const r of p.rows) {
+    const row=blankRow();
+    r.values.forEach((v,i)=>{
+      if(merged(ta,i)&&!r.first) return;
+      if(r.stationary&&i>0) {
+        if(i===1) row[i]=text(r.values.at(-1),{colSpan:7,alignment:'center',bold:true});
+        return;
+      }
+      row[i]=text(typeof v==='number'?decimal(v):v,{
+        rowSpan:merged(ta,i)?r.span:1,alignment:i===n-1?'left':'center'
+      });
+    });
+    body.push(row);
+  }
+  if(ta) {
+    const total=blankRow();
+    total[0]=text('Total',{bold:true,colSpan:6,alignment:'right'});
+    p.total.forEach((v,i)=>total[6+i]=text(decimal(v),{bold:true,alignment:'center'}));
+    body.push(total);
+  }
+  const lineEstimate=p.rows.reduce((sum,r)=>sum+Math.max(1,r.first?
+    r.values.at(-1).split('\n').reduce((a,line)=>a+Math.max(1,Math.ceil(line.length/42)),0):1),0);
+  const fontSize=ta?8:Math.min(10,Math.max(5,290/lineEstimate));
+  const padding=ta?2:Math.max(1,Math.min(6,50/Math.max(1,p.rows.length)));
+  content.push({
+    table:{headerRows:headings.length,widths:p.widths.map(w=>w+'%'),body,
+      heights:i=>i<headings.length?14:ta?10:Math.min(26,230/p.rows.length)},
+    fontSize,layout:{hLineWidth:()=>0.55,vLineWidth:()=>0.55,paddingLeft:()=>2,paddingRight:()=>2,
+      paddingTop:()=>padding,paddingBottom:()=>padding}
+  });
+  p.notes.forEach(note=>content.push(text(note,{fontSize:7.5,margin:[0,5,0,0]})));
+  content.push({columns:p.signatures.map((s,i)=>text(s,{alignment:i===0?'left':i===1?'center':'right'})),
+    columnGap:8,margin:[0,60,0,0],fontSize:9});
+  return {stack:content,pageBreak:index?'before':undefined};
+}
+export async function pdfReport(data,view) {
+  pdfResources??=loadPdfResources().catch(err=>{pdfResources=null;throw err;});
+  const {fonts,vfs}=await pdfResources;
+  const ta=view==='ta';
+  const definition={
+    info:{title:(ta?'TA Journal':'Weekly Diary')+' · '+monthTitle(data.month)},
+    pageSize:'A4',pageOrientation:ta?'portrait':'landscape',pageMargins:[27,27,27,27],
+    defaultStyle:{font:'Carlito',fontSize:ta?9:10},
+    content:pages(data,view).map((p,i)=>pdfPage(p,ta,i))
+  };
+  const pdf=window.pdfMake.createPdf(definition,undefined,fonts,vfs);
+  const blob=await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(Error('Could not generate PDF. Try the print button.')),30000);
+    pdf.getBlob(file=>{clearTimeout(timeout);resolve(file);});
+  });
+  downloadReport(blob,view,data.month,'pdf');
+}
+function downloadReport(blob,view,month,ext) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(view==='ta'?'TA-Journal-':'Weekly-Diary-')+month+'.'+ext;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
 async function excelLibrary() {
   if(window.ExcelJS) return;
   await new Promise((resolve,reject)=>{
@@ -178,8 +292,5 @@ export async function excelReport(data,view) {
     p.signatures.forEach((s,i)=>cell(r,i*3+1,s,i===2?n-6:3,1,false));
     sh.getRow(r).height=55;
   }
-  const url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-  const a=document.createElement('a');
-  a.href=url;a.download=(ta?'TA-Journal-':'Weekly-Diary-')+data.month+'.xlsx';a.click();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  downloadReport(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),view,data.month,'xlsx');
 }

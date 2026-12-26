@@ -23,7 +23,17 @@ To preview from the source workspace on a Windows PC with Python 3, run **Start 
 - Open **Readiness checklist** to review missing information. Use **Save diary** for all changed dates. Unsaved changes can be recovered from a local draft for up to seven days. Reports and backups include saved records only.
 - **TA Journal** shows the selected calendar month's ordinary and enhanced rate days. The calculation follows the reference project's elapsed-time bands. Up to six hours counts as 0.30 days, over six through twelve as 0.70 and over twelve as 1.00. You can select manual ordinary or enhanced days. These are rate-day totals. No monetary pay rates are assumed.
 - Multi-day journeys appear across the travel dates. Automatic days belong to the departure date. Check each subsequent date and enter a manual rate where needed.
-- **Export Excel** downloads an XLSX file for the current view. **Export PDF** opens the browser print dialog. Select A4, disable browser headers and footers, and choose Save as PDF where available. Check page breaks and signatures on dense reports.
+
+## Download a report
+
+Load the month and save any changes. From either **Weekly Diary** or **TA Journal**, select one of the four buttons to download a separate file. All four work offline after the updated app has finished loading online.
+
+| Report | Excel workbook | PDF document |
+| --- | --- | --- |
+| Weekly Diary | **Diary Excel** · one sheet per week | **Diary PDF** · A4 landscape |
+| Travelling Allowance Journal | **TA Excel** · monthly claims and totals | **TA PDF** · A4 portrait |
+
+Filenames include the selected month, for example `Weekly-Diary-2026-12.pdf` and `TA-Journal-2026-12.xlsx`. Use the printer icon to print the current view. Review page breaks and signatures before submitting dense reports.
 
 This version keeps the same storage keys and accepts backups from the previous PWA. To refresh an installed copy, save your changes, close all tabs and installed windows for this app, then reopen online. Keep site data intact.
 
@@ -55,4 +65,4 @@ No build or npm install is required to run the published site. Increment `cacheN
 - `npm install --no-save --ignore-scripts exceljs@4.4.0 playwright-core@1.59.1` installs test dependencies. Set `CHROME_PATH` to a Chromium executable, then run `node tests/browser.mjs`. The test uses isolated browser profiles, a loopback server and simulated Google endpoints.
 - `python package-release.py` generates the verified site-only ZIP from the source workspace.
 
-The design, railway fields, rate logic, certificates and local train catalogue were adapted from the supplied Asset Management project. This standalone app uses its own browser storage. It does not connect to the original Flask or SQLite service. Bundled Bootstrap Icons, ExcelJS and Noto Sans Devanagari have license files in `vendor/`.
+The design, railway fields, rate logic, certificates and local train catalogue were adapted from the supplied Asset Management project. This standalone app uses its own browser storage. It does not connect to the original Flask or SQLite service. Bundled Bootstrap Icons, ExcelJS, pdfmake, Carlito and Noto Sans Devanagari have license files in `vendor/`. The pdfmake 0.2.20 bundle includes a small change to skip missing font positioning anchors when rendering Hindi.
