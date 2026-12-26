@@ -1,6 +1,7 @@
 const prefix='sr-diary:'+self.registration.scope+':';
-const cacheName=prefix+'v3';
-const files=['./','./index.html','./app.js','./style.css','./config.js','./model.js','./reports.js',
+const cacheName=prefix+'v4';
+const files=['./','./index.html','./app.js','./style.css','./config.js','./model.js','./reports.js','./print-layout.js',
+  './vendor/Helvetica.afm','./vendor/Helvetica-Bold.afm',
   './weekly.js','./form.js','./diary-store.js','./vendor/bootstrap.min.css','./vendor/bootstrap.bundle.min.js',
   './vendor/desktop-ui.css','./vendor/weekly-diary.css',
   './backup.js','./certificate.js','./trains.json','./manifest.webmanifest',

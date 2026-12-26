@@ -33,7 +33,9 @@ Load the month and save any changes. From either **Weekly Diary** or **TA Journa
 | Weekly Diary | **Diary Excel** · one sheet per week | **Diary PDF** · A4 landscape |
 | Travelling Allowance Journal | **TA Excel** · monthly claims and totals | **TA PDF** · A4 portrait |
 
-Filenames include the selected month, for example `Weekly-Diary-2026-12.pdf` and `TA-Journal-2026-12.xlsx`. Use the printer icon to print the current view. Review page breaks and signatures before submitting dense reports.
+Filenames include the selected month, for example `Weekly-Diary-2026-12.pdf` and `TA-Journal-2026-12.xlsx`. The printer icon uses the same form layout as the PDF. Choose A4 and turn off browser headers and footers when printing.
+
+Each TA page repeats the railway heading, staff details, claim period, column headings, certificates and signature lines. When the month spans two pages, the first page total appears as **Brought forward** on page two. The last total includes the entire month. The G.54 Diary fits each Sunday–Saturday week on one landscape page. As in the original forms, dense entries use smaller type to fit. Check legibility before submitting.
 
 This version keeps the same storage keys and accepts backups from the previous PWA. To refresh an installed copy, save your changes, close all tabs and installed windows for this app, then reopen online. Keep site data intact.
 
@@ -65,4 +67,4 @@ No build or npm install is required to run the published site. Increment `cacheN
 - `npm install --no-save --ignore-scripts exceljs@4.4.0 playwright-core@1.59.1` installs test dependencies. Set `CHROME_PATH` to a Chromium executable, then run `node tests/browser.mjs`. The test uses isolated browser profiles, a loopback server and simulated Google endpoints.
 - `python package-release.py` generates the verified site-only ZIP from the source workspace.
 
-The design, railway fields, rate logic, certificates and local train catalogue were adapted from the supplied Asset Management project. This standalone app uses its own browser storage. It does not connect to the original Flask or SQLite service. Bundled Bootstrap Icons, ExcelJS, pdfmake, Carlito and Noto Sans Devanagari have license files in `vendor/`. The pdfmake 0.2.20 bundle includes a small change to skip missing font positioning anchors when rendering Hindi.
+The design, railway fields, rate logic, certificates, PDF layouts and local train catalogue were adapted from the supplied Asset Management project. This standalone app uses its own browser storage. It does not connect to the original Flask or SQLite service. Bundled Bootstrap Icons, ExcelJS, pdfmake, Carlito and Noto Sans Devanagari have license files in `vendor/`. The pdfmake 0.2.20 bundle includes a small change to skip missing font positioning anchors when rendering Hindi. The Adobe core font metrics are distributed with `vendor/Adobe-AFM-readme.txt`.

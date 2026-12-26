@@ -187,24 +187,11 @@ th{background:#f0f5fb}
 @font-face{font-family:Deva;src:url('./vendor/NotoSansDevanagari-Regular.ttf')}
 @font-face{font-family:Deva;src:url('./vendor/NotoSansDevanagari-Bold.ttf');font-weight:bold}
 #paper{font:10pt Arial,Deva,sans-serif;color:black}
-#paper table{table-layout:fixed;text-align:center}
-#paper td,#paper th{border:1px solid black;padding:4px 2px;background:white;white-space:pre-line}
-#paper .purpose{text-align:left}
-#paper h2{font:bold 13pt Arial,Deva,sans-serif;text-align:center;margin:5mm 0}
-#paper .sign{display:flex;justify-content:space-between;margin-top:22mm;font-size:9pt;gap:5mm}
-#paper .cert{font-size:8pt;margin:2mm 0}
-#paper section+section{break-before:page}
-#paper tr{break-inside:avoid}
-#paper .ta{font-size:8pt}
-#paper .identity td{border:0;text-align:left;padding:3px 4px}
-#paper .identity td:nth-child(even){border-bottom:1px solid black;font-weight:bold}
-#paper .ta-title{display:flex;justify-content:space-between;font-size:9pt;font-weight:bold}
-#paper .form-note{text-align:center;margin:3mm 0 1mm}
-#paper .diary thead tr:first-child th{padding-block:8px}
-#paper .sign{break-inside:avoid}
-#paper .diary tbody td{height:13mm}
+#paper svg{display:block;break-inside:avoid}
+#paper svg+svg{break-before:page}
+#paper text{white-space:pre}
 @media print {
- :root,body{background:white}
+ :root,body{background:white;margin:0!important;padding:0!important}
  body>*:not(#paper){display:none!important}
  #paper{display:block!important}
 }
