@@ -5,12 +5,15 @@ import {context,checklist,saveChanges,toDay} from './diary-store.js';
 import {timetableApi} from './config.js';
 import {printReport,excelReport,pdfReport} from './reports.js';
 import {backup} from './backup.js';
+import {startTimetables} from './timetable-sync.js';
+import {privateTrains} from './model.js';
+import {trainEditor} from './private-trains.js';
 
 const $=s=>document.querySelector(s);
 const app=$('#app'), modal=$('#modal');
 const prefix='ta-diary:'+new URL('.',location.href).pathname;
 const key=prefix+'records', draftKey=prefix+'draft';
-let book,original,editor,progressElement,trains=[],timetableReady,installEvent,timer,ready=false;
+let book,original,editor,progressElement,trains=[],timetables,installEvent,timer,ready=false;
 const params=new URLSearchParams(location.search);
 let view=params.get('view')==='ta'?'ta':'diary';
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -100,9 +103,10 @@ async function findTrain(url,signal) {
   const query=new URL(url,location.origin);
   const number=decodeURIComponent(query.pathname.split('/').pop());
   const source=query.searchParams.get('source');
-  if(source!=='api') await timetableReady;
-  const train=trains.find(t=>t.number===number);
-  if(train&&source!=='api') {
+  const personal=saved('train:'+number);
+  if(!personal&&source!=='api') await timetables.ready;
+  const train=personal||trains.find(t=>t.number===number);
+  if(train&&(personal||source!=='api')) {
     return {route:train.route,timetable:{source:'local',running_days:train.running_days,note:train.note,valid_from:train.valid_from}};
   }
   if(source!=='local'&&timetableApi) {
@@ -137,26 +141,73 @@ function journal(data) {
       <tr><th colspan="2">Total days</th><th>${decimal(data.ordinary)}</th><th>${decimal(data.enhanced)}</th><th></th></tr></tbody></table></div>`:
       `<div class="empty">${icon('receipt')}<h2>No claims for ${monthTitle(month)}</h2><p>Save travel or rate days in Weekly Diary to build this journal.</p>${button('diary','journal-text','Open diary','primary')}</div>`}</section>`;
 }
-async function showTimetable() {
-  await timetableReady;
-  if(!trains.length) return notify('Timetables unavailable. Reopen the app online.');
-  popup('Train timetables',`<p>${trains.length} trains · ConfirmTkt schedules checked ${fmt(trains[0].checked_on)}. Verify timings for your journey date.</p>
+function timetableChanged(state) {
+  const changed=state.data&&state.data.trains!==trains;
+  if(changed) trains=state.data.trains;
+  if(!$('#trainSync')) return;
+  $('#trainSync').disabled=state.busy;
+  $('#trainCount').textContent=trains.length+' public · '+privateTrains(book).length+' private';
+  $('#trainStatus').textContent=state.message;
+  $('#trainChecked').textContent=state.checked?'Last checked '+new Date(state.checked).toLocaleString():'';
+  if(changed) $('#search').dispatchEvent(new Event('input'));
+}
+async function showTimetable(query='') {
+  await timetables.ready;
+  popup('Train timetables',`<section class="train-sync">
+    <div><strong id="trainCount"></strong><span id="trainStatus" role="status"></span><small id="trainChecked"></small></div>
+    <button type="button" class="primary" id="trainSync">${icon('arrow-repeat')} Sync now</button></section>
     <label>Train or station<input id="search" type="search" placeholder="Number, name or station code"></label>
-    <div class="mt-2"><a href="./timetable.csv" download>Download all schedules (CSV)</a></div><div id="routes"></div>`);
+    <div class="route-tools"><button type="button" id="newTrain">${icon('plus-lg')} Add train</button>
+      <a href="./timetable.csv" download>Public schedules (CSV)</a></div><div id="routes"></div>`);
+  $('#search').value=query;
+  $('#modal [download]').onclick=event=>{
+    const csv=timetables.state.csv;
+    if(!csv) return;
+    event.preventDefault();
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+    a.download='timetable.csv';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  const editTrain=train=>trainEditor({popup,e,train,back:()=>showTimetable(query),save:value=>{
+    const key='train:'+value.number;
+    if(!train&&saved(key)) throw Error('This private train already exists. Edit it in Timetables.');
+    if(!train&&trains.some(t=>t.number===value.number)) throw Error('This number is already in the public timetable.');
+    commit(edit(book,key,value));
+    showTimetable(value.number);
+  }});
+  $('#newTrain').onclick=()=>editTrain();
+  $('#routes').onclick=event=>{
+    const btn=event.target.closest('button[data-private]');
+    if(!btn) return;
+    const key='train:'+btn.dataset.private;
+    if(btn.name==='edit') editTrain(saved(key));
+    else if(confirm('Delete private train '+btn.dataset.private+'? Saved diary movements will stay unchanged.')) {
+      commit(edit(book,key,null));
+      showTimetable();
+    }
+  };
   const filter=()=>{
     const q=$('#search').value.trim().toLowerCase();
-    const byCode=trains.some(t=>t.route.some(s=>s.code.toLowerCase()===q));
-    const matches=trains.filter(t=>byCode?t.route.some(s=>s.code.toLowerCase()===q):
+    const all=[...privateTrains(book),...trains.filter(t=>!saved('train:'+t.number))];
+    const byCode=all.some(t=>t.route.some(s=>s.code.toLowerCase()===q));
+    const matches=all.filter(t=>byCode?t.route.some(s=>s.code.toLowerCase()===q):
       t.number.includes(q)||t.name.toLowerCase().includes(q)||t.route.some(s=>s.name.toLowerCase().includes(q)));
     $('#routes').innerHTML=matches.map(t=>`
-      <details ${t.number===q?'open':''}><summary>${t.number} · ${e(t.name)}<small>${e(t.route[0].code)} → ${e(t.route.at(-1).code)} · ${t.route.length} stops · ${e(t.running_days)}</small></summary>
+      <details ${t.number===q?'open':''}><summary>${t.number} · ${e(t.name)} ${saved('train:'+t.number)?'<span class="private-tag">Private</span>':''}<small>${e(t.route[0].code)} → ${e(t.route.at(-1).code)} · ${t.route.length} stops · ${e(t.running_days)}</small></summary>
+      ${saved('train:'+t.number)?`<div class="route-tools"><button data-private="${t.number}" name="edit">Edit train</button><button class="plain" data-private="${t.number}" name="delete">Delete train</button></div>`:`
       ${t.note?`<p class="schedule-note">${e(t.note)}</p>`:''}
-      <p>${t.distance_km} km · ${e(t.travel_time)} h · <a href="${e(t.source_url)}" target="_blank" rel="noopener noreferrer">Schedule</a> · <a href="${e(t.status_url)}" target="_blank" rel="noopener noreferrer">Running status</a></p>
-      <table><thead><tr><th>Station</th><th>Arrives</th><th>Leaves</th><th>Day</th><th>km</th></tr></thead>
-      <tbody>${t.route.map(s=>`<tr><td><b>${e(s.code)}</b><br>${e(s.name)}</td><td>${s.arrival||'–'}</td><td>${s.departure||'–'}</td><td>${s.arrival_day}</td><td>${s.distance_km}</td></tr>`).join('')}</tbody></table></details>`).join('')||'<p>No matching trains.</p>';
+      <p>${t.distance_km} km · ${e(t.travel_time)} h · Checked ${fmt(t.checked_on)}<br>
+      ${t.source_url?`<a href="${e(t.source_url)}" target="_blank" rel="noopener noreferrer">Schedule</a>`:''}
+      ${t.status_url?`<a class="ms-2" href="${e(t.status_url)}" target="_blank" rel="noopener noreferrer">Running status</a>`:''}</p>`}
+      <table><thead><tr><th>Station</th><th>Arrives</th><th>Leaves</th><th>Day</th>${saved('train:'+t.number)?'':'<th>km</th>'}</tr></thead>
+      <tbody>${t.route.map(s=>`<tr><td><b>${e(s.code)}</b><br>${e(s.name)}</td><td>${s.arrival||'–'}</td><td>${s.departure||'–'}</td><td>${s.arrival_day}${s.departure_day!==s.arrival_day?'→'+s.departure_day:''}</td>${saved('train:'+t.number)?'':'<td>'+e(s.distance_km)+'</td>'}</tr>`).join('')}</tbody></table></details>`).join('')||'<p>No matching trains.</p>';
   };
   filter();
   $('#search').oninput=filter;
+  $('#trainSync').onclick=timetables.sync;
+  timetableChanged(timetables.state);
 }
 
 function showProfile() {
@@ -210,7 +261,7 @@ async function act(b) {
     return;
   }
   if(editor.dirty()) return notify('Select Save diary to keep your changes before continuing.');
-  if(action==='backup') return backup({popup,modal,notify:message=>{
+  if(action==='backup') return backup({popup,modal,timetables,notify:message=>{
     sessionStorage.setItem(prefix+'backupStatus',message);
     location.reload();
   },book,commit:next=>{
@@ -275,8 +326,22 @@ window.addEventListener('storage',ev=>{
   if(editor?.dirty()) notify('Another window changed this diary. Reload to review your draft.');
   else location.reload();
 });
-window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installEvent=ev;});
-window.addEventListener('appinstalled',()=>{$('[data-action=install]').hidden=true;});
+const standalone=matchMedia('(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: minimal-ui)');
+function displayInstall(installed=false) {
+  const inApp=standalone.matches||navigator.standalone===true;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const button=$('[data-action=install]');
+  button.hidden=installed||inApp||(!installEvent&&!ios);
+  try {
+    if(installed||inApp) localStorage.setItem(prefix+'installed','1');
+    else if(installEvent) localStorage.removeItem(prefix+'installed');
+    if(localStorage.getItem(prefix+'installed')) button.hidden=true;
+  } catch {}
+}
+window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installEvent=ev;displayInstall();});
+window.addEventListener('appinstalled',()=>{installEvent=null;displayInstall(true);});
+standalone.addEventListener('change',()=>displayInstall());
+displayInstall();
 async function start() {
   try {
     original=localStorage.getItem(key);
@@ -306,12 +371,10 @@ async function start() {
     return;
   }
   if('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
       ready=true;$('#offline').textContent='Available offline';
     }).catch(()=>notify('Offline setup failed. Reopen online to retry.'));
   }
-  timetableReady=fetch('./trains.json').then(r=>r.json()).then(data=>{
-    trains=data.trains;
-  }).catch(()=>notify('Timetables unavailable. Enter timings manually.'));
+  timetables=startTimetables(timetableChanged);
 }
 start();

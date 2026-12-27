@@ -20,7 +20,8 @@ body{margin:0}
 .bar nav button[aria-current=page]::after{content:'';position:absolute;bottom:0;height:3px;left:10px;right:10px;background:#69bbff}
 .tools{margin-left:auto;gap:6px}
 .tools button{font-size:13px}
-.tools [data-action=install]{border:1px solid #ffffff52;padding:6px 12px}
+.tools [data-action=backup]{border:1px solid #ffffff52;padding:6px 12px}
+.tools [data-action=backup] span{display:inline}
 .tools [data-action=profile]{padding:6px;margin-left:9px}
 .tools [data-action=profile] i{font-size:26px}
 main.wrap{margin-top:26px}
@@ -69,6 +70,10 @@ details,.backupBlock{border-top:1px solid var(--line);padding:14px 0}
 details:first-child{margin-top:12px}
 summary{cursor:pointer;font-weight:600}
 #routes summary small{display:block;margin-top:4px;color:var(--muted);font-weight:400}
+.train-sync{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--tint);border-radius:10px;padding:12px;margin-bottom:14px}
+.train-sync span,.train-sync small{display:block;font-size:12px;color:var(--muted)}
+#modal #trainSync{white-space:nowrap;padding:7px 10px;font-size:13px}
+#trainSync:disabled{opacity:.65;cursor:wait}
 #routes :is(th,td){padding:7px 4px;font-size:13px}
 #routes :is(th,td):not(:first-child){white-space:nowrap;text-align:right}
 #routes .schedule-note,.weekly-diary-page .weekly-diary-leg-status.schedule-note{color:#865000;background:#fff6de;padding:6px 8px;text-align:left;font-size:12px}
@@ -90,7 +95,22 @@ th{background:#f0f5fb}
 .empty>i{font-size:44px;color:var(--blue)}
 .empty h2{margin:16px 0 8px}
 #notice:not(:empty){position:fixed;z-index:9;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:10px;background:var(--navy);color:white;box-shadow:0 5px 20px #09204540;width:max-content;max-width:90%}
-@media(display-mode:standalone){[data-action=install]{display:none}}
+@media(display-mode:standalone){.bar [data-action=install]{display:none!important}}
+#modal .route-tools,#privateTrain .sectionHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;font-size:14px;flex-wrap:wrap}
+#modal .route-tools button,#privateTrain .sectionHead button{padding:6px 10px;font-size:13px}
+#routes td:first-child,#routes summary{overflow-wrap:anywhere}
+.private-tag{display:inline-block;background:#e1f3ec;color:#14634c;border-radius:5px;padding:3px 6px;font-size:12px}
+.train-fields,.train-times{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+.train-times{grid-template-columns:minmax(0,.65fr) repeat(2,minmax(0,1fr));margin-top:10px}
+#modal .train-times input{padding-inline:5px}
+.train-stop{padding:0 12px 14px;background:var(--tint);border-radius:10px;margin-top:12px}
+.service-days{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.service-days legend{font-size:13px;font-weight:600}
+#modal .service-days label{display:flex;align-items:center;padding:5px;cursor:pointer}
+#modal .service-days input{width:16px;height:16px;accent-color:var(--blue)}
+#modal .backupBlock [type=radio]{width:auto}
+#modal .backupBlock small,.train-sync small,#privateTrain small{color:var(--muted)}
+@media(max-width:370px){.tools [data-action=backup]{padding:5px;gap:3px}.bar .brand{font-size:16px}#modal .inside{padding:14px}}
 
 @media(max-width:1100px){.tools span{display:none}}
 @media(max-width:920px){

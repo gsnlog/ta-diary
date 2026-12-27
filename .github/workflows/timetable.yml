@@ -1,0 +1,56 @@
+name: Build timetable and publish Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ta-diary-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check conversion rules
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Validate the master CSV and generate the offline timetable
+        run: python3 scripts/build_timetable.py
+      - name: Stage public app files
+        run: |
+          mkdir _site
+          cp -R icons vendor _site/
+          cp *.js *.css index.html manifest.webmanifest README.md timetable.csv trains.json timetable-version.json _site/
+      - name: Save generated files when the timetable changes
+        run: |
+          git add -- trains.json timetable-version.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Generate timetable from timetable.csv"
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy the validated app
+        id: publish
+        uses: actions/deploy-pages@v4

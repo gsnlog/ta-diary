@@ -7,7 +7,7 @@ An installable G.54 weekly diary and monthly Travelling Allowance journal for on
 ## Publish the app
 
 1. Extract `TA-Diary-GitHub-Pages.zip` and upload the **contents** to the root of your GitHub repository on the `main` branch. The root should contain `index.html`, `sw.js`, `icons/` and `vendor/`. Keep the folder names intact. Do not upload the ZIP itself, backup files, personal reports or development output.
-2. In the repository open **Settings → Pages**. Choose **Deploy from a branch**, select **main** and **/(root)**, then save. See [GitHub Pages publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+2. In the repository open **Settings → Pages**. Select **GitHub Actions**. Include the hidden `.github/workflows/timetable.yml` and `scripts/` from the ZIP. Allow the workflow to commit generated files to main and run **Build timetable and publish Pages**. See [GitHub Pages publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 3. Open the HTTPS address shown by GitHub on each device. Use the same URL each time. Wait for **Available offline** at the bottom. Test once with the internet off.
 4. Use **Install app** in Chrome or Edge on PC or Android. On iPhone or iPad use Safari → Share → Add to Home Screen. Install before entering real data because some platforms give an installed app separate storage.
 
@@ -42,7 +42,17 @@ This version keeps the same storage keys and accepts backups from the previous P
 
 ## Train timetables
 
-Open **Timetables** to search by train number, name, station code or station name. [Download the CSV](./timetable.csv) for the same 1,354 scheduled stops across 78 numbers and 292 station codes. The offline snapshot was checked on 26 December 2026 using the schedule linked from each [ConfirmTkt running status page](https://www.confirmtkt.com/train-running-status/12083). See the source links in each entry for updates. The app does not fetch live delays or cancellations. Check the service for your travel date, especially where a note flags a change in running days.
+Open **Timetables** to search by train number, name, station code or station name. [Download the public CSV](./timetable.csv) to view the master schedules. Open the source links in a train entry to confirm a service for your travel date. These are scheduled stops. Live delays and cancellations are outside this catalogue.
+
+**Timetables > Add train** saves a private train. Enter a five-digit number, running days and stops in order. Use day 2 for an arrival after midnight. Find your train by number to edit or delete it. Private trains take priority if a later public update adds the same number. They stay in this browser profile until you share a backup or confirm Drive sync. They are excluded from GitHub and the public CSV. Use separate browser profiles on shared devices.
+
+**Automatic updates.** While online the app checks the version at launch, on reconnect, when returning to the foreground after a minute, and every 30 minutes while visible. Use **Sync** to check the app and public timetable immediately, or **Timetables > Sync now** for the timetable alone. A closed app checks when next opened. A changed version downloads both files, checks their hashes and replaces the saved pair together. If the download fails the saved copy remains usable. Existing diary times stay unchanged.
+
+### Updating the public catalogue
+
+1. Edit only [timetable.csv](./timetable.csv) on main. Use UTF-8 CSV and keep the header names. Import train numbers as text in Excel to preserve leading zeros. Keep one row per stop and repeat the train details consistently. Never add staff information or private schedules to this file.
+2. Use consecutive sequences from 1, journey days from 1 to 9, increasing distances and 24-hour HH:MM times. Leave the origin arrival and final departure blank. Use YYYY-MM-DD dates and running days such as Daily or "Mon, Wed, Fri". Travel time and halt minutes are recalculated for JSON.
+3. Commit the CSV. [GitHub Actions](https://github.com/gsnlog/ta-diary/actions/workflows/timetable.yml) validates it, generates `trains.json` and `timetable-version.json`, commits changed outputs and deploys Pages. A validation error stops deployment. Check the workflow log, fix the indicated row and commit again. Run `python scripts/build_timetable.py` for a local check.
 
 The original 77 numbers are included. The [Tiruchchirappalli to Mayiladuturai service](https://www.confirmtkt.com/train-schedule/16834) previously listed under 16234 is included under [its corrected number 16834](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2034437&lang=2&reg=48). The [Maveli Express](https://www.confirmtkt.com/train-schedule/16234) uses 16234 [from 1 January 2027](https://udayavani.com/karnataka/mangaluru-vande-bharat-express-train-numbers-change-january-2027-743585?lang=en). Existing diary entries retain their saved train numbers and times.
 
@@ -50,8 +60,8 @@ The **Local** timetable works offline. **Auto** uses local data first. The optio
 
 ## Transfer records using Gmail or another file service
 
-1. Choose **Backup & sync → Download backup**. Keep an independent copy outside the browser. Use **Share file** where supported or attach the JSON file in Gmail yourself. You can also put it in a private Drive, OneDrive or other cloud folder.
-2. On the other device, save the attachment, open the app and select **Backup & sync → Import backup**. Choose the JSON file and review the incoming record count and name.
+1. Choose **Sync → Download backup**. Keep an independent copy outside the browser. Use **Share file** where supported or attach the JSON file in Gmail yourself. You can also put it in a private Drive, OneDrive or other cloud folder.
+2. On the other device, save the attachment, open the app and select **Sync → Import backup**. Choose the JSON file and review the incoming record count and name.
 3. **Merge backup** keeps unique days and brings across newer edits and deletions. When both devices changed the same record independently, select which version to keep. **Replace from file** discards local-only records after confirmation. Make a separate backup first.
 4. Transfer a fresh file after editing. A mailed attachment is a snapshot. Existing Android ZIP files and SQLite databases have a different format.
 
@@ -62,13 +72,13 @@ Records are stored in localStorage, subject to browser quotas. Clearing site dat
 The deployment works without Google services. To enable manual two-way sync with a single private app file, use the same OAuth client on both devices.
 
 1. In a Google Cloud project, enable the Drive API. Configure the OAuth consent screen and permitted users. Create a **Web application** OAuth client. Register the exact HTTPS origin, for example `https://yourname.github.io` without the repository path. For a local test also register `http://127.0.0.1:8134`.
-2. In `config.js` set `googleClientId` to the **public client ID**. Never include a client secret. Increment the cache version in `sw.js`, publish the changed files and close existing tabs and app windows to allow the update to activate.
-3. Choose **Backup & sync → Connect Google Drive → Sign in with Google**. Use the same Google account on both devices. Review the incoming copy before confirming. Sync again on the other device. Sync before and after editing, one device at a time. There is no automatic background sync.
+2. For this site use the origin `https://gsnlog.github.io`. Add the Drive app data scope `https://www.googleapis.com/auth/drive.appdata` and your test accounts. Under **Sync > Set up Drive on this device**, paste the public client ID ending in `.apps.googleusercontent.com` on each device. Alternatively, site owners can set `googleClientId` in `config.js` for all users. Never include a client secret. For a site-wide change, increment the cache version in `sw.js`, publish the changed files and close existing tabs and app windows to allow the update to activate.
+3. Choose **Sync → Connect Google Drive → Sign in with Google**. Use the same Google account on both devices. Review the incoming copy before confirming. Sync again on the other device. Sync before and after editing, one device at a time. There is no automatic background sync.
 4. The app uses the [Google Identity token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model) and the [Drive application data folder](https://developers.google.com/workspace/drive/api/guides/appdata). The Drive copy is hidden from the normal Drive file list. The access token is held in memory. **Sign out** forgets that token and leaves local records in place. Access can also be revoked in your Google account. Keep file backups in case a sync fails or simultaneous writes overlap.
 
 ## Maintenance
 
-No build or npm install is required to run the published site. Increment `cacheName` in `sw.js` for each release and keep the precache list in sync with static files. Close all app windows after updating and reopen online. Keep the publication URL stable. The source workspace also contains these checks.
+No build or npm install is required to run the published site. Increment `cacheName` in `sw.js` for each app release (CSV-only changes use the generated version) and keep the precache list in sync with static files. Close all app windows after updating and reopen online. Keep the publication URL stable. The source workspace also contains these checks.
 
 - `node --test tests/model.test.mjs` runs date, allowance, validation and merge tests with Node 24.
 - `npm install --no-save --ignore-scripts exceljs@4.4.0 playwright-core@1.59.1` installs test dependencies. Set `CHROME_PATH` to a Chromium executable, then run `node tests/browser.mjs`. The test uses isolated browser profiles, a loopback server and simulated Google endpoints.

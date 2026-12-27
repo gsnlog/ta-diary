@@ -84,19 +84,50 @@ export function validateDay(date,d) {
   }
 }
 export const emptyBook = () => ({format:'sr-diary-v1',records:{}});
+export function privateTrains(book) {
+  return Object.entries(book.records).filter(([k,r])=>k.startsWith('train:')&&r.value).map(([,r])=>r.value);
+}
+export const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+export function validateTrain(key,t) {
+  if(!t||key!=='train:'+t.number||!str(t.number,5)||!/^\d{5}$/.test(t.number)||!str(t.name,100)||!t.name.trim())
+    throw Error('Enter a five-digit train number and a train name.');
+  if(!str(t.running_days,40)||!t.running_days.split(', ').every(day=>weekdays.includes(day)||day==='Daily'))
+    throw Error('Choose at least one running day.');
+  if(!Array.isArray(t.route)||t.route.length<2||t.route.length>250) throw Error('Enter between 2 and 250 stops.');
+  let previous=-1;
+  t.route.forEach((s,i)=>{
+    const label='Stop '+(i+1);
+    if(!s||s.sequence!==i+1||!str(s.name,100)||!s.name.trim()||!str(s.code,10)||!/^[A-Z0-9]{1,10}$/.test(s.code))
+      throw Error(label+' needs a station code and name.');
+    for(const field of ['arrival','departure']) {
+      const day=s[field+'_day'], time=s[field];
+      if(!Number.isInteger(day)||day<1||day>9||(!i&&day!==1)||s.departure_day<s.arrival_day)
+        throw Error(label+' has an invalid journey day.');
+      if(field==='arrival'?!i:i===t.route.length-1) {
+        if(time!==null) throw Error(label+' has an unexpected time.');
+        continue;
+      }
+      if(!str(time,5)||!validTime(time)) throw Error(label+' needs a valid '+field+' time.');
+      const stamp=day*1440+Number(time.slice(0,2))*60+Number(time.slice(3));
+      if(stamp<previous||(field==='arrival'&&stamp===previous)) throw Error(label+' is out of order. Check the time and journey day.');
+      previous=stamp;
+    }
+  });
+}
 export function parseBook(raw) {
   const data=JSON.parse(raw);
   if(data?.format!=='sr-diary-v1'||!data.records||typeof data.records!=='object'||Array.isArray(data.records))
     throw Error('Choose a TA & Diary backup file.');
   for(const [k,r] of Object.entries(data.records)) {
-    if((k!=='profile'&&!validDate(k))||!r||!str(r.rev,48)||!r.rev||!Array.isArray(r.history)||
+    if((k!=='profile'&&!/^train:\d{5}$/.test(k)&&!validDate(k))||!r||!str(r.rev,48)||!r.rev||!Array.isArray(r.history)||
         !r.history.every(x=>str(x,48))||!str(r.updated,32)||!isFinite(Date.parse(r.updated)))
       throw Error('Invalid backup record.');
     if(r.value===null) continue;
     if(k==='profile') {
       if(!r.value||!Object.keys(fields).every(f=>str(r.value[f]))) throw Error('Invalid profile.');
       if(r.value.railway!==undefined&&!has(railways,r.value.railway)) throw Error('Invalid railway header.');
-    } else validateDay(k,r.value);
+    } else if(k.startsWith('train:')) validateTrain(k,r.value);
+    else validateDay(k,r.value);
   }
   return data;
 }
@@ -123,7 +154,7 @@ export function merge(local,remote,choices={}) {
   return {next,conflicts};
 }
 export function entries(book) {
-  return Object.fromEntries(Object.entries(book.records).filter(([k,r])=>k!=='profile'&&r.value).map(([k,r])=>[k,r.value]));
+  return Object.fromEntries(Object.entries(book.records).filter(([k,r])=>validDate(k)&&r.value).map(([k,r])=>[k,r.value]));
 }
 export function report(book,month) {
   const saved=entries(book), calendar=weeks(month);
