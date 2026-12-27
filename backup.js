@@ -1,5 +1,5 @@
 import {googleClientId} from './config.js';
-import {entries,merge,parseBook,today,fmt,purpose,privateTrains} from './model.js';
+import {entries,merge,mergeDrive,parseBook,today,fmt,purpose,privateTrains} from './model.js';
 
 let token,until=0,library;
 function loadGoogle() {
@@ -101,7 +101,7 @@ export function backup({popup,modal,notify,book,commit,prefix,e,timetables}) {
     <button id="checkUpdates" type="button" class="plain">Check again</button></section>
     <p><b>${Object.keys(entries(book)).length} saved days · ${privateTrains(book).length} private trains</b> on this device. Backups include your TA profile and all months in plain text. Keep them private.</p>
     <div class="backupBlock"><h2>Google Drive</h2>
-    <p>Sync your saved days, profile and private trains using the same Google account on each device. Review changes before confirming.</p>
+    <p>Each saved date on this device replaces the entire day on Drive. Empty or cleared dates here are filled from Drive. Sync includes all months, your profile and private trains.</p>
     ${clientId?`<button class="primary" id="connect">${token&&until>Date.now()?'Sync Google Drive':'Connect Google Drive'}</button>${token?'<button id="disconnect">Sign out</button>':''}`:''}
     ${!googleClientId?`<details ${clientId?'':'open'}><summary>Set up Drive on this device</summary>
       <p>Use the same public Web client ID on each device. Register <b>${e(location.origin)}</b> in <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Google Auth Platform</a>. Never enter a client secret.</p>
@@ -154,11 +154,21 @@ export function backup({popup,modal,notify,book,commit,prefix,e,timetables}) {
   });
   function preview(remote,cloud,current) {
     status('');
-    const {conflicts}=merge(book,remote);
+    const combine=cloud?mergeDrive:merge;
+    const {conflicts,dates}=combine(book,remote);
+    const dateSummary=(label,days)=>days.length?
+      `<details><summary>${label} · ${days.length}</summary><p>${days.map(d=>fmt(d)).join(' · ')}</p></details>`:'';
     const review=$('#review');
     review.innerHTML=`<h2>Review ${cloud?'sync':'import'}</h2>
-      <p>Incoming copy · ${Object.keys(entries(remote)).length} days · ${privateTrains(remote).length} private trains · ${e(remote.records.profile?.value?.name||'No name')}</p>
-      <p>Keep unique entries from both copies and apply updates, including deletions. ${cloud?'The result will be saved here and on Drive.':''}</p>
+      <p>${cloud?'Google Drive':'Incoming copy'} · ${Object.keys(entries(remote)).length} saved days · Private trains (${privateTrains(remote).length}) · ${e(remote.records.profile?.value?.name||'No name')}</p>
+      ${cloud?`<section id="dateSummary">
+        ${dateSummary('Add to Drive',dates.added)}
+        ${dates.replaced.length?`<details><summary>Replace on Drive · ${dates.replaced.length}</summary>
+          ${dates.replaced.map(d=>`<p><b>${fmt(d)}</b><br>Device · ${e(describe(d,book.records[d]))}<br>Drive · ${e(describe(d,remote.records[d]))}</p>`).join('')}</details>
+          <p><strong>This will overwrite even newer entries on Drive.</strong> Check the dates above before you confirm.</p>`:''}
+        ${dateSummary('Restore to this device',dates.restored)}
+        ${!dates.added.length&&!dates.replaced.length&&!dates.restored.length?'<p>All saved dates match.</p>':''}
+        </section>`:'<p>Keep unique entries from both copies and apply updates, including deletions.</p>'}
       <form id="merge">
       ${conflicts.map(k=>`<fieldset><legend>${k==='profile'?'TA profile':k.startsWith('train:')?'Private train '+k.slice(6):fmt(k)} · Choose which to keep</legend>
         ${[['local','This device',book],['remote','Incoming',remote]].map(([value,label,source])=>`
@@ -172,7 +182,7 @@ export function backup({popup,modal,notify,book,commit,prefix,e,timetables}) {
     });
     $('#merge').onsubmit=async ev=>{
       ev.preventDefault();
-      const {next}=merge(book,remote,Object.fromEntries(new FormData(ev.target)));
+      const {next}=combine(book,remote,Object.fromEntries(new FormData(ev.target)));
       const submit=ev.target.querySelector('button');
       submit.disabled=true;
       try {

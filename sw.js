@@ -1,5 +1,5 @@
 const prefix='sr-diary:'+self.registration.scope+':';
-const cacheName=prefix+'v10';
+const cacheName=prefix+'v11';
 const dataCache='ta-timetable:'+self.registration.scope;
 const files=['./','./index.html','./app.js','./style.css','./config.js','./model.js','./reports.js','./print-layout.js',
   './vendor/Helvetica.afm','./vendor/Helvetica-Bold.afm',

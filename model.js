@@ -153,6 +153,36 @@ export function merge(local,remote,choices={}) {
   }
   return {next,conflicts};
 }
+// Drive sync resolves whole diary dates. File imports, profiles and trains
+// keep their existing revision-based conflict handling.
+export function mergeDrive(local,remote,choices={}) {
+  const other=emptyBook();
+  for(const [key,record] of Object.entries(remote.records)) {
+    if(!validDate(key)) other.records[key]=record;
+  }
+  const {next,conflicts}=merge(local,other,choices);
+  const dates={added:[],replaced:[],restored:[]};
+  const keys=new Set([...Object.keys(local.records),...Object.keys(remote.records)]);
+  for(const date of [...keys].filter(validDate).sort()) {
+    const device=local.records[date], drive=remote.records[date];
+    const same=JSON.stringify(device?.value??null)===JSON.stringify(drive?.value??null);
+    if(!same) {
+      if(!device?.value) dates.restored.push(date);
+      else if(!drive?.value) dates.added.push(date);
+      else dates.replaced.push(date);
+    }
+    // A cleared date has a null value. Never use it to erase a populated day.
+    const chosen=device?.value?device:drive||device;
+    const otherRecord=chosen===device?drive:device;
+    if(!otherRecord||chosen.rev===otherRecord.rev||chosen.history.includes(otherRecord.rev))
+      next.records[date]=chosen;
+    else if(same&&otherRecord.history.includes(chosen.rev))
+      next.records[date]=otherRecord;
+    else
+      next.records[date]=revision(chosen.value,[device,drive]);
+  }
+  return {next,conflicts,dates};
+}
 export function entries(book) {
   return Object.fromEntries(Object.entries(book.records).filter(([k,r])=>validDate(k)&&r.value).map(([k,r])=>[k,r.value]));
 }
