@@ -1,5 +1,5 @@
 {
-  "edition": "ConfirmTkt scheduled stops",
+  "edition": "TA & Diary timetable",
   "checked_on": "2026-12-26",
   "trains": [
     {
@@ -124,7 +124,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/12083-cbe-janshatabdi",
       "status_url": "https://www.confirmtkt.com/train-running-status/12083",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2S, CC"
     },
     {
@@ -249,7 +248,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/12084-mv-jan-shatabdi",
       "status_url": "https://www.confirmtkt.com/train-running-status/12084",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "CC, 2S"
     },
     {
@@ -495,7 +493,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16087-arakkonam-salem-memu-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16087",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: MON TUE WED THU FRI. Check your travel date."
     },
     {
@@ -752,7 +749,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16088-salem-arakkonam-memu-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16088",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: MON TUE WED THU FRI. Check your travel date."
     },
     {
@@ -1008,8 +1004,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16211-yesvantpur-salem-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16211",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16212",
@@ -1264,8 +1259,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16212-salem-yesvantpur-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16212",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16231",
@@ -1576,7 +1570,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16231-cupj-mys-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/16231",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2A, 3A, CC, SL"
     },
     {
@@ -1888,7 +1881,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16232-mys-cupj-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/16232",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2A, 3A, CC, SL"
     },
     {
@@ -2244,7 +2236,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16234-maveli-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16234",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "valid_from": "2027-01-01",
       "note": "Maveli Express uses 16234 from 1 January 2027. For Tiruchchirappalli to Mayiladuturai, use 16834."
     },
@@ -2634,7 +2625,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16235-tn-mysuru-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/16235",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2A, 3A, CC, SL"
     },
     {
@@ -2990,7 +2980,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16236-tuticorin-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/16236",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2A, 3A, CC, SL"
     },
     {
@@ -3379,7 +3368,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16321-ncj-cbe-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16321",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2S"
     },
     {
@@ -3790,7 +3778,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16322-cbe-ncj-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16322",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2S"
     },
     {
@@ -4420,8 +4407,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16529-smvt-bengaluru-karaikal-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16529",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16530",
@@ -5050,8 +5036,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16530-karaikal-smvt-bengaluru-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16530",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16573",
@@ -5175,7 +5160,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16573-puducherry-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/16573",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "1A, 2A, 3A, SL"
     },
     {
@@ -5300,7 +5284,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16574-pdy-ypr-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16574",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "1A, 2A, 3A, SL"
     },
     {
@@ -5425,7 +5408,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16615-chemmozhi-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/16615",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "1A, 2A, 2S, 3A, SL"
     },
     {
@@ -5539,7 +5521,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16616-chemmozhi-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/16616",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "1A, 2A, 3A, SL"
     },
     {
@@ -5784,8 +5765,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16721-coimbatore-madurai-intercity-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16721",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16722",
@@ -6029,8 +6009,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16722-madurai-coimbatore-intercity-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16722",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16731",
@@ -6429,7 +6408,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16731-palakkad-jn-tiruchendur-express-unreserved",
       "status_url": "https://www.confirmtkt.com/train-running-status/16731",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2S"
     },
     {
@@ -6829,7 +6807,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16732-tiruchendur-palakkad-jn-express-unreserved",
       "status_url": "https://www.confirmtkt.com/train-running-status/16732",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2S"
     },
     {
@@ -7338,8 +7315,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16811-mayiladuturai-salem-memu-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16811",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16812",
@@ -7847,8 +7823,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16812-salem-mayiladuthurai-memu-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16812",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16833",
@@ -7949,8 +7924,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16833-mayiladuturai-tiruchchirappalli-memu-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16833",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16834",
@@ -8052,7 +8026,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/16834-tiruchchirappalli-mayiladuturai-memu-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16834",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "Tiruchchirappalli to Mayiladuturai was previously listed as 16234."
     },
     {
@@ -8374,8 +8347,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16845-erode-sengottai-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16845",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "16846",
@@ -8696,8 +8668,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/16846-sengottai-erode-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/16846",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "17235",
@@ -8876,7 +8847,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/17235-nagercoil-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/17235",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2A, 3A, SL"
     },
     {
@@ -9056,7 +9026,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/17236-ncj-smvb-express",
       "status_url": "https://www.confirmtkt.com/train-running-status/17236",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2A, 3A, SL"
     },
     {
@@ -9159,7 +9128,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/20671-bnc-vande-bharat",
       "status_url": "https://www.confirmtkt.com/train-running-status/20671",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "CC, EC"
     },
     {
@@ -9262,7 +9230,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/20672-mdu-vande-bharat",
       "status_url": "https://www.confirmtkt.com/train-running-status/20672",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "CC, EC"
     },
     {
@@ -9420,7 +9387,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/22667-ncj-cbe-sf-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/22667",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "1A, 2A, 3A, SL"
     },
     {
@@ -9578,7 +9544,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/22668-cbe-ncj-sf-exp",
       "status_url": "https://www.confirmtkt.com/train-running-status/22668",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "1A, 2A, 3A, SL"
     },
     {
@@ -9713,8 +9678,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56103-erode-mettur-dam-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56103",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56104",
@@ -9848,8 +9812,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56104-mettur-dam-erode-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56104",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56105",
@@ -10104,8 +10067,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56105-tiruchchirappalli-erode-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56105",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56106",
@@ -10360,8 +10322,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56106-erode-tiruchchirappalli-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56106",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56107",
@@ -10627,8 +10588,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56107-jolarpettai-erode-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56107",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56108",
@@ -10894,8 +10854,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56108-erode-jolarpettai-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56108",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56109",
@@ -10952,8 +10911,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56109-coimbatore-pollachi-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56109",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56110",
@@ -11010,8 +10968,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56110-pollachi-coimbatore-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56110",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56113",
@@ -11068,8 +11025,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56113-coimbatore-pollachi-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56113",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56114",
@@ -11126,8 +11082,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56114-pollachi-coimbatore-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56114",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56136",
@@ -11218,7 +11173,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/56136-mtp-uam-pass",
       "status_url": "https://www.confirmtkt.com/train-running-status/56136",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2S, FC"
     },
     {
@@ -11310,7 +11264,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/56137-uam-mtp-pass",
       "status_url": "https://www.confirmtkt.com/train-running-status/56137",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "classes": "2S, FC"
     },
     {
@@ -11467,8 +11420,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56603-coimbatore-shoranur-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56603",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56604",
@@ -11624,8 +11576,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56604-shoranur-coimbatore-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56604",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56809",
@@ -11902,8 +11853,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56809-tiruchchirappalli-erode-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56809",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56810",
@@ -12180,8 +12130,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56810-erode-tiruchchirappalli-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56810",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56811",
@@ -12447,8 +12396,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56811-jolarpettai-erode-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56811",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "56812",
@@ -12714,8 +12662,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/56812-erode-jolarpettai-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/56812",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "66601",
@@ -12893,8 +12840,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/66601-erode-coimbatore-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66601",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "66602",
@@ -13072,8 +13018,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/66602-coimbatore-erode-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66602",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "66607",
@@ -13329,7 +13274,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/66607-erode-palakkad-town-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66607",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: SUN MON TUE WED  FRI SAT. Check your travel date."
     },
     {
@@ -13420,8 +13364,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/66611-mettupalayam-podanur-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66611",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "66612",
@@ -13511,8 +13454,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/66612-podanur-mettupalayam-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66612",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "66613",
@@ -13592,7 +13534,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/66613-mettupalayam-coimbatore-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66613",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: MON TUE WED THU FRI SAT. Check your travel date."
     },
     {
@@ -13673,7 +13614,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/66614-coimbatore-mettupalayam-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66614",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: MON TUE WED THU FRI SAT. Check your travel date."
     },
     {
@@ -13764,8 +13704,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/66615-mettupalayam-podanur-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66615",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "66616",
@@ -13855,8 +13794,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/66616-podanur-mettupalayam-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66616",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "66617",
@@ -13935,8 +13873,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/66617-mettupalayam-coimbatore-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66617",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "66618",
@@ -14015,8 +13952,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/66618-coimbatore-mettupalayam-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66618",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "66619",
@@ -14107,7 +14043,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/66619-mettupalayam-podanur-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66619",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: MON TUE WED THU FRI SAT. Check your travel date."
     },
     {
@@ -14199,7 +14134,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/66620-podanur-mettupalayam-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66620",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: MON TUE WED THU FRI SAT. Check your travel date."
     },
     {
@@ -14269,7 +14203,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/66621-salem-erode-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66621",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: Except Thursday. Check your travel date."
     },
     {
@@ -14339,7 +14272,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/66622-erode-salem-memu",
       "status_url": "https://www.confirmtkt.com/train-running-status/66622",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: Except Thursday. Check your travel date."
     },
     {
@@ -14540,8 +14472,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/76809-tiruchchirappalli-karur-demu",
       "status_url": "https://www.confirmtkt.com/train-running-status/76809",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "76810",
@@ -14741,8 +14672,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/76810-karur-tiruchchirappalli-demu",
       "status_url": "https://www.confirmtkt.com/train-running-status/76810",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "76813",
@@ -14997,8 +14927,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/76813-cuddalore-port-salem-demu",
       "status_url": "https://www.confirmtkt.com/train-running-status/76813",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "76814",
@@ -15253,8 +15182,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/76814-salem-cuddalore-port-demu",
       "status_url": "https://www.confirmtkt.com/train-running-status/76814",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "76815",
@@ -15454,8 +15382,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/76815-vriddhachalam-salem-demu",
       "status_url": "https://www.confirmtkt.com/train-running-status/76815",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "76816",
@@ -15655,8 +15582,7 @@
       ],
       "source_url": "https://www.confirmtkt.com/train-schedule/76816-salem-vriddhachalam-demu",
       "status_url": "https://www.confirmtkt.com/train-running-status/76816",
-      "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt"
+      "checked_on": "2026-12-26"
     },
     {
       "number": "76821",
@@ -15747,7 +15673,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/76821-salem-karur-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/76821",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: MON TUE WED THU FRI SAT. Check your travel date."
     },
     {
@@ -15839,7 +15764,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/76822-karur-salem-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/76822",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: MON TUE WED THU FRI SAT. Check your travel date."
     },
     {
@@ -15931,7 +15855,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/76823-salem-karur-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/76823",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: MON TUE WED THU FRI SAT. Check your travel date."
     },
     {
@@ -16023,7 +15946,6 @@
       "source_url": "https://www.confirmtkt.com/train-schedule/76824-karur-salem-passenger",
       "status_url": "https://www.confirmtkt.com/train-running-status/76824",
       "checked_on": "2026-12-26",
-      "coverage": "All scheduled stops listed by ConfirmTkt",
       "note": "ConfirmTkt lists daily service. Previous timetable: SUN MON TUE WED THU FRI. Check your travel date."
     }
   ]
