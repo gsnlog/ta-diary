@@ -1,7 +1,8 @@
 const prefix='sr-diary:'+self.registration.scope+':';
-const cacheName=prefix+'v11';
+const cacheName=prefix+'v12';
 const dataCache='ta-timetable:'+self.registration.scope;
 const files=['./','./index.html','./app.js','./style.css','./config.js','./model.js','./reports.js','./print-layout.js',
+  './accounts.js','./about.html','./privacy.html','./terms.html','./info.css',
   './vendor/Helvetica.afm','./vendor/Helvetica-Bold.afm',
   './weekly.js','./form.js','./diary-store.js','./vendor/bootstrap.min.css','./vendor/bootstrap.bundle.min.js',
   './vendor/desktop-ui.css','./vendor/weekly-diary.css',

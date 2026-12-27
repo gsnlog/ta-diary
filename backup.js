@@ -1,7 +1,8 @@
 import {googleClientId} from './config.js';
 import {entries,merge,mergeDrive,parseBook,today,fmt,purpose,privateTrains} from './model.js';
 
-let token,until=0,library;
+import {baseKey,account,eraseLocal,signOut,targetFor,isCurrent} from './accounts.js';
+let library;
 function loadGoogle() {
   if(!library) library=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
@@ -13,51 +14,68 @@ function loadGoogle() {
   return library;
 }
 function authorize(clientId) {
-  if(token&&until>Date.now()) return Promise.resolve();
+
   return new Promise((resolve,reject)=>{
     const client=google.accounts.oauth2.initTokenClient({
       client_id:clientId,scope:'https://www.googleapis.com/auth/drive.appdata',
       callback:r=>{
         if(!r.access_token) return reject(Error('Google Drive access was not granted.'));
-        token=r.access_token;
-        until=Date.now()+(Number(r.expires_in)-60)*1000;
-        resolve();
+        resolve(r.access_token);
       },
       error_callback:()=>reject(Error('Sign-in cancelled or blocked. Allow the Google sign-in window.'))
     });
     client.requestAccessToken({prompt:'select_account'});
   });
 }
-async function drive(path,options={},upload=false) {
-  const response=await fetch('https://www.googleapis.com/'+(upload?'upload/':'')+'drive/v3/files'+path,{
-    ...options, headers:{...options.headers,Authorization:'Bearer '+token}
-  });
-  if(response.status===401) token=null;
-  if(!response.ok) throw Error('Drive request failed ('+response.status+'). Check your connection and sign in again.');
-  return response.text();
-}
-const filename='ta-diary-v1.json';
-async function lookup() {
-  const params=new URLSearchParams({spaces:'appDataFolder',q:`name = '${filename}' and trashed = false`,fields:'files(id,version)'});
-  const {files}=JSON.parse(await drive('?'+params));
-  if(files.length>1) throw Error('Multiple Drive copies detected. Download a local backup before resolving duplicate files.');
-  return files[0];
-}
-async function upload(book,current) {
-  const latest=await lookup();
-  if(latest?.id!==current?.id||latest?.version!==current?.version)
-    throw Error('The Drive copy changed. Sync again to review it.');
-  const body=JSON.stringify(book);
-  if(current) {
-    await drive('/'+current.id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body},true);
-  } else {
-    const boundary='sync-'+crypto.randomUUID();
-    const part='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n';
-    const metadata=JSON.stringify({name:filename,parents:['appDataFolder']});
-    await drive('?uploadType=multipart',{method:'POST',
-      headers:{'Content-Type':'multipart/related; boundary='+boundary},
-      body:part+metadata+'\r\n'+part+body+'\r\n--'+boundary+'--\r\n'},true);
+async function openDrive(token) {
+  async function request(path,options={},upload=false) {
+    const response=await fetch('https://www.googleapis.com/'+(upload?'upload/':'')+'drive/v3/'+path,{
+      ...options, cache:'no-store',headers:{...options.headers,Authorization:'Bearer '+token}
+    });
+    if(!response.ok) throw Error('Drive request failed ('+response.status+'). Check your connection and sign in again.');
+    return response.text();
   }
+  const {user}=JSON.parse(await request('about?fields=user(permissionId,emailAddress)'));
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(user?.permissionId||'')||!user?.emailAddress?.includes('@'))
+    throw Error('Google could not verify the account. No records have been synced.');
+  const identity={id:user.permissionId,email:user.emailAddress};
+  const drive=(path,options,upload)=>request('files'+path,options,upload);
+
+  const filename='ta-diary-v1.json';
+  async function lookup() {
+    const params=new URLSearchParams({spaces:'appDataFolder',q:`name = '${filename}' and trashed = false`,fields:'files(id,version)'});
+    const {files}=JSON.parse(await drive('?'+params));
+    if(files.length>1) throw Error('Multiple Drive copies detected. Download a local backup before resolving duplicate files.');
+    return files[0];
+  }
+  async function ensureUnchanged(current) {
+    const latest=await lookup();
+    if(latest?.id!==current?.id||latest?.version!==current?.version)
+      throw Error('The Drive copy changed. Sync again to review it.');
+  }
+  async function upload(book,current,check) {
+    await ensureUnchanged(current);
+    check();
+    const body=JSON.stringify(book);
+    if(current) {
+      await drive('/'+current.id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body},true);
+    } else {
+      const boundary='sync-'+crypto.randomUUID();
+      const part='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n';
+      const metadata=JSON.stringify({name:filename,parents:['appDataFolder']});
+      await drive('?uploadType=multipart',{method:'POST',
+        headers:{'Content-Type':'multipart/related; boundary='+boundary},
+        body:part+metadata+'\r\n'+part+body+'\r\n--'+boundary+'--\r\n'},true);
+    }
+  }
+  return {identity,upload,lookup,
+    read:current=>drive('/'+encodeURIComponent(current.id)+'?alt=media'),
+    async remove(current,check) {
+      await ensureUnchanged(current);
+      check();
+      await drive('/'+encodeURIComponent(current.id),{method:'DELETE'});
+    }
+  };
 }
 function describe(k,r) {
   const d=r.value;
@@ -92,17 +110,23 @@ async function checkUpdates(timetables,appStatus,trainStatus) {
   } catch {appStatus.textContent='Could not check the app. Try again online.';}
 }
 export function backup({popup,modal,notify,book,commit,prefix,e,timetables}) {
-  const clientId=googleClientId||localStorage.getItem(prefix+'driveClient');
+  const clientId=googleClientId||localStorage.getItem(baseKey+'driveClient');
   const file=new File([JSON.stringify(book)],'TA-Diary-'+today()+'.json',{type:'application/json'});
   const canShare=navigator.canShare?.({files:[file]});
   const last=localStorage.getItem(prefix+'sync');
   popup('Sync &amp; backup',`
+    <div class="account-card"><small>${account?'Active Google profile':'Device profile'}</small>
+      <strong>${account?e(account.email):'Local diary'}</strong>
+      ${account?'<span>Available offline. Sign out before sharing this browser.</span>':''}
+    </div>
     <section class="train-sync"><div><strong>GitHub updates</strong><span id="appUpdate" role="status"></span><span id="trainUpdate" role="status"></span></div>
     <button id="checkUpdates" type="button" class="plain">Check again</button></section>
     <p><b>${Object.keys(entries(book)).length} saved days · ${privateTrains(book).length} private trains</b> on this device. Backups include your TA profile and all months in plain text. Keep them private.</p>
     <div class="backupBlock"><h2>Google Drive</h2>
     <p>Each saved date on this device replaces the entire day on Drive. Empty or cleared dates here are filled from Drive. Sync includes all months, your profile and private trains.</p>
-    ${clientId?`<button class="primary" id="connect">${token&&until>Date.now()?'Sync Google Drive':'Connect Google Drive'}</button>${token?'<button id="disconnect">Sign out</button>':''}`:''}
+    <p>Google provides your email and account ID to separate diaries. Drive access is limited to this app’s private folder. <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a></p>
+    ${clientId?`<button class="primary" id="connect">${account?'Sync Google Drive':'Connect Google Drive'}</button>`:''}
+    ${account?'<button id="switch">Switch account</button><button id="disconnect">Sign out</button>':''}
     ${!googleClientId?`<details ${clientId?'':'open'}><summary>Set up Drive on this device</summary>
       <p>Use the same public Web client ID on each device. Register <b>${e(location.origin)}</b> in <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener">Google Auth Platform</a>. Never enter a client secret.</p>
       <form id="driveSetup"><label>Public Google client ID<input required name="client" value="${e(clientId||'')}" placeholder="…apps.googleusercontent.com" autocomplete="off"></label>
@@ -114,15 +138,26 @@ export function backup({popup,modal,notify,book,commit,prefix,e,timetables}) {
     <button id="download" class="primary">Download backup</button>
     ${canShare?'<button id="share">Share file</button>':''}
     <button id="choose">Import backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+    <details class="erase"><summary>Delete personal data</summary>
+      <p>Only the active profile is affected. Other devices, exports and downloaded backups are separate. Syncing again may restore a deleted copy.</p>
+      <button id="deleteLocal">Delete on this device</button>
+      ${account?'<button id="deleteCloud">Delete Drive backup</button>':''}
+    </details>
     `);
+  const reviewPanel=modal.querySelector('#review');
+  const active=()=>isCurrent()&&modal.open&&modal.contains(reviewPanel);
   const $=s=>modal.querySelector(s);
-  const status=msg=>{if($('#syncStatus')) $('#syncStatus').textContent=msg;};
+  const status=msg=>{
+    if(!active()) return;
+    $('#syncStatus').textContent=msg;
+    if(msg) $('#syncStatus').scrollIntoView({block:'nearest'});
+  };
   $('#checkUpdates').onclick=()=>checkUpdates(timetables,$('#appUpdate'),$('#trainUpdate'));
   $('#checkUpdates').click();
   function saveId(id) {
-    token=null;
-    if(id) localStorage.setItem(prefix+'driveClient',id);
-    else localStorage.removeItem(prefix+'driveClient');
+
+    if(id) localStorage.setItem(baseKey+'driveClient',id);
+    else localStorage.removeItem(baseKey+'driveClient');
     localStorage.removeItem(prefix+'sync');
     backup({popup,modal,notify,book,commit,prefix,e,timetables});
   }
@@ -133,10 +168,17 @@ export function backup({popup,modal,notify,book,commit,prefix,e,timetables}) {
     saveId(id);
   };
   if($('#forgetID')) $('#forgetID').onclick=()=>saveId('');
-  const run=fn=>async()=>{
+  let busy=false;
+  async function exclusive(fn) {
+    if(busy||!active()) return;
+    busy=true;
+    const buttons=[...modal.querySelectorAll('.inside button:not(:disabled)')];
+    buttons.forEach(b=>b.disabled=true);
     try {await fn();}
     catch(err) {if(err.name!=='AbortError') status(err.message);}
-  };
+    finally {busy=false;buttons.forEach(b=>b.disabled=false);}
+  }
+  const run=fn=>()=>exclusive(fn);
   $('#download').onclick=()=>{
     const a=document.createElement('a');
     a.href=URL.createObjectURL(file);
@@ -152,62 +194,141 @@ export function backup({popup,modal,notify,book,commit,prefix,e,timetables}) {
     $('#review').replaceChildren();
     preview(parseBook(await f.text()),false);
   });
-  function preview(remote,cloud,current) {
+  function preview(remote,session,current,bookForSync=book) {
+    if(!active()) return;
+    const cloud=!!session;
     status('');
     const combine=cloud?mergeDrive:merge;
-    const {conflicts,dates}=combine(book,remote);
+    const {conflicts,dates}=combine(bookForSync,remote);
     const dateSummary=(label,days)=>days.length?
       `<details><summary>${label} · ${days.length}</summary><p>${days.map(d=>fmt(d)).join(' · ')}</p></details>`:'';
     const review=$('#review');
     review.innerHTML=`<h2>Review ${cloud?'sync':'import'}</h2>
+      ${cloud?`<strong class="verified-email">${e(session.api.identity.email)}</strong>`:''}
       <p>${cloud?'Google Drive':'Incoming copy'} · ${Object.keys(entries(remote)).length} saved days · Private trains (${privateTrains(remote).length}) · ${e(remote.records.profile?.value?.name||'No name')}</p>
       ${cloud?`<section id="dateSummary">
         ${dateSummary('Add to Drive',dates.added)}
         ${dates.replaced.length?`<details><summary>Replace on Drive · ${dates.replaced.length}</summary>
-          ${dates.replaced.map(d=>`<p><b>${fmt(d)}</b><br>Device · ${e(describe(d,book.records[d]))}<br>Drive · ${e(describe(d,remote.records[d]))}</p>`).join('')}</details>
+          ${dates.replaced.map(d=>`<p><b>${fmt(d)}</b><br>Device · ${e(describe(d,bookForSync.records[d]))}<br>Drive · ${e(describe(d,remote.records[d]))}</p>`).join('')}</details>
           <p><strong>This will overwrite even newer entries on Drive.</strong> Check the dates above before you confirm.</p>`:''}
         ${dateSummary('Restore to this device',dates.restored)}
         ${!dates.added.length&&!dates.replaced.length&&!dates.restored.length?'<p>All saved dates match.</p>':''}
         </section>`:'<p>Keep unique entries from both copies and apply updates, including deletions.</p>'}
       <form id="merge">
       ${conflicts.map(k=>`<fieldset><legend>${k==='profile'?'TA profile':k.startsWith('train:')?'Private train '+k.slice(6):fmt(k)} · Choose which to keep</legend>
-        ${[['local','This device',book],['remote','Incoming',remote]].map(([value,label,source])=>`
+        ${[['local','This device',bookForSync],['remote','Incoming',remote]].map(([value,label,source])=>`
           <label><input type="radio" required name="${k}" value="${value}">${label} · ${e(describe(k,source.records[k]))}</label>`).join('')}</fieldset>`).join('')}
       <button class="primary">${cloud?'Confirm sync':'Merge backup'}</button>
+      ${cloud&&!account&&!session.move?'<button type="button" id="openOnly">Open profile without syncing</button>':''}
       ${cloud?'':'<button type="button" id="replace">Replace from file</button>'}</form>`;
     review.scrollIntoView({block:'start'});
+    if($('#openOnly')) $('#openOnly').onclick=run(()=>{
+      session.target.save(session.target.existing,false,false);
+      finish('Opened the local profile. Drive was unchanged.');
+    });
     if(!cloud) $('#replace').onclick=run(()=>{
       if(!confirm('Replace all saved days, private trains and profile with the file? Local-only entries will be lost.')) return;
       commit(remote);modal.close();notify('Backup restored');
     });
     $('#merge').onsubmit=async ev=>{
       ev.preventDefault();
-      const {next}=combine(book,remote,Object.fromEntries(new FormData(ev.target)));
-      const submit=ev.target.querySelector('button');
-      submit.disabled=true;
-      try {
+      const {next}=combine(bookForSync,remote,Object.fromEntries(new FormData(ev.target)));
+      await exclusive(async()=>{
         if(cloud) {
           status('Saving to Google Drive…');
-          await upload(next,current);
-        }
-        commit(next);
-        if(cloud) localStorage.setItem(prefix+'sync',new Date().toISOString());
+          const {api,target,move}=session;
+          await api.upload(next,current,()=>{if(!active()) throw Error('Review closed.');target.check(move);});
+          target.save(next,move,true);
+        } else commit(next);
         modal.close();notify(cloud?'Drive sync complete':'Backup merged');
-      } catch(err) {status(err.message);submit.disabled=false;}
+      });
     };
   }
-  if($('#disconnect')) $('#disconnect').onclick=()=>{token=null;until=0;modal.close();notify('Signed out on this device');};
-  if($('#connect')) $('#connect').onclick=run(async()=>{
+
+  function finish(message) {
+    modal.close();
+    notify(message);
+  }
+  function confirmErase(api,current) {
+    const where=api?'Google Drive':'this device';
+    reviewPanel.innerHTML=`<form class="erase" id="confirmErase">
+      <h2>Delete from ${where}?</h2><strong>${e(account?.email||'Local diary')}</strong>
+      <p>${api?'Permanently delete the TA &amp; Diary backup in this account. The local copy will stay.':
+      'Permanently remove all saved days, drafts, profile and private trains for this profile in this browser. Any Drive backup will stay.'}</p>
+      <label>Type DELETE to confirm<input name="confirmation" pattern="DELETE" autocomplete="off" required></label>
+      <button id="eraseNow">Delete permanently</button><button type="button" id="cancelErase">Cancel</button></form>`;
+    $('#cancelErase').onclick=()=>reviewPanel.replaceChildren();
+    $('#confirmErase').onsubmit=event=>{
+      event.preventDefault();
+      const form=event.target;
+      if(form.elements.confirmation.value!=='DELETE'||!active()) return;
+      run(async()=>{
+        if(api) {
+          await api.remove(current,()=>{
+            if(!active()||!form.isConnected||api.identity.id!==account?.id) throw Error('Account changed.');
+          });
+          localStorage.removeItem(prefix+'sync');
+        } else eraseLocal();
+        finish(api?'Drive backup deleted':'Local profile data deleted');
+      })();
+    };
+    $('#confirmErase input').focus();
+  }
+  $('#deleteLocal').onclick=()=>confirmErase();
+  if($('#disconnect')) $('#disconnect').onclick=()=>{
+    signOut();
+    finish('Signed out. Account records remain saved on this device.');
+  };
+  async function connect(button,action) {
+    reviewPanel.replaceChildren();
     if(!window.google?.accounts) {
       status('Loading Google sign-in…');
       await loadGoogle();
-      $('#connect').textContent='Sign in with Google';
+      if(!active()) return;
+      button.textContent='Sign in with Google';
       status('Select Sign in with Google to choose your account.');
+      button.focus();
       return;
     }
-    await authorize(clientId);
-    status('Checking Drive…');
-    const current=await lookup();
-    preview(current?parseBook(await drive('/'+current.id+'?alt=media')):{format:book.format,records:{}},true,current);
-  });
+    status('Checking your Google account…');
+    const api=await openDrive(await authorize(clientId));
+    if(!active()) return;
+    const user=api.identity;
+    if(account&&user.id!==account.id&&action!=='switch')
+      throw Error('You selected '+user.email+'. Choose '+account.email+' or use Switch account. No data changed.');
+    const target=targetFor(user);
+    if(action==='switch') {
+      target.save(target.existing,false,false);
+      finish('Switched to '+user.email+'. Use Sync to check Drive.');
+      return;
+    }
+    if(action==='delete') {
+      const current=await api.lookup();
+      if(!active()) return;
+      if(!current) throw Error('This Google account has no TA & Diary backup.');
+      status('');
+      confirmErase(api,current);
+      return;
+    }
+    async function review(move) {
+      status('Checking Drive…');
+      const current=await api.lookup();
+      const remote=current?parseBook(await api.read(current)):{format:book.format,records:{}};
+      preview(remote,{api,target,move},current,move?book:target.existing);
+    }
+    if(target.canMove) {
+      status('');
+      reviewPanel.innerHTML=`<h2>Connect your diary</h2><strong class="verified-email">${e(user.email)}</strong>
+        <p>Do these local records belong to this account? Moving includes saved days, your profile, private trains and local drafts. Drafts stay on this device. The move takes effect when you confirm sync.</p>
+        <button id="moveDiary" class="primary">Move my diary to this account</button>
+        <button id="keepSeparate">Keep local diary separate</button>`;
+      $('#moveDiary').onclick=run(()=>review(true));
+      $('#keepSeparate').onclick=run(()=>review(false));
+      reviewPanel.scrollIntoView({block:'center'});
+    } else await review(false);
+  }
+  for(const id of ['connect','switch','deleteCloud']) {
+    const button=$('#'+id);
+    if(button) button.onclick=run(()=>connect(button,id==='deleteCloud'?'delete':id));
+  }
 }

@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir _site
           cp -R icons vendor _site/
-          cp *.js *.css index.html manifest.webmanifest README.md timetable.csv trains.json timetable-version.json _site/
+          cp *.js *.css index.html about.html privacy.html terms.html manifest.webmanifest README.md timetable.csv trains.json timetable-version.json _site/
       - name: Save generated files when the timetable changes
         run: |
           git add -- trains.json timetable-version.json

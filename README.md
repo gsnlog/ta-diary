@@ -2,7 +2,15 @@
 
 [Open TA & Diary on GitHub Pages](https://gsnlog.github.io/ta-diary/)
 
-An installable G.54 weekly diary and monthly Travelling Allowance journal for one employee per browser profile. The site is static. GitHub hosts the application files. Entries stay in browser storage until you deliberately share, export or sync them.
+An installable G.54 weekly diary and monthly Travelling Allowance journal. GitHub hosts the application files. Entries stay in browser storage until you deliberately share, export or sync them.
+
+[About](./about.html) · [Privacy Policy](./privacy.html) · [Terms & Conditions](./terms.html)
+
+### Account profiles and deletion
+
+- The original local diary stays in place on upgrade. On first connection, check the Google email before choosing to move your records or keep the local diary separate. Moving takes effect on confirmed sync. Drafts stay on this device.
+- Sync checks the Drive account ID and shows its email. Each account has separate records, drafts, private trains and sync history. Switch account opens that account’s local copy. Sync separately to fetch its Drive records. Sign out returns to the unlinked diary. A selected profile remains active offline until you sign out. Use different browser profiles for different people as local storage is unencrypted.
+- In Sync, open **Delete personal data**. To remove both copies, delete the Drive backup first and the current local profile second. Each action requires typing DELETE. Remove records on other devices and any downloaded copies separately.
 
 ## Publish the app
 

@@ -11,7 +11,7 @@ import {trainEditor} from './private-trains.js';
 
 const $=s=>document.querySelector(s);
 const app=$('#app'), modal=$('#modal');
-const prefix='ta-diary:'+new URL('.',location.href).pathname;
+import {baseKey,prefix,draftPrefix,account,isCurrent,watchAccount} from './accounts.js';
 const key=prefix+'records', draftKey=prefix+'draft';
 let book,original,editor,progressElement,trains=[],timetables,installEvent,timer,ready=false;
 const params=new URLSearchParams(location.search);
@@ -35,7 +35,7 @@ function popup(title,html) {
   modal.scrollTop=0;
 }
 function commit(next) {
-  if(localStorage.getItem(key)!==original) throw Error('Records changed in another window. Reload before saving.');
+  if(!isCurrent()||localStorage.getItem(key)!==original) throw Error('Records changed in another window. Reload before saving.');
   const raw=JSON.stringify(next);
   parseBook(raw);
   localStorage.setItem(key,raw);
@@ -261,8 +261,8 @@ async function act(b) {
     return;
   }
   if(editor.dirty()) return notify('Select Save diary to keep your changes before continuing.');
-  if(action==='backup') return backup({popup,modal,timetables,notify:message=>{
-    sessionStorage.setItem(prefix+'backupStatus',message);
+  if(action==='backup'||action==='account') return backup({popup,modal,timetables,notify:message=>{
+    sessionStorage.setItem(baseKey+'backupStatus',message);
     location.reload();
   },book,commit:next=>{
     commit(next);
@@ -322,7 +322,7 @@ document.addEventListener('submit',ev=>{
   }
 });
 window.addEventListener('storage',ev=>{
-  if(ev.key!==key) return;
+  if(ev.key!==key||!isCurrent()||ev.newValue===null) return;
   if(editor?.dirty()) notify('Another window changed this diary. Reload to review your draft.');
   else location.reload();
 });
@@ -333,9 +333,9 @@ function displayInstall(installed=false) {
   const button=$('[data-action=install]');
   button.hidden=installed||inApp||(!installEvent&&!ios);
   try {
-    if(installed||inApp) localStorage.setItem(prefix+'installed','1');
-    else if(installEvent) localStorage.removeItem(prefix+'installed');
-    if(localStorage.getItem(prefix+'installed')) button.hidden=true;
+    if(installed||inApp) localStorage.setItem(baseKey+'installed','1');
+    else if(installEvent) localStorage.removeItem(baseKey+'installed');
+    if(localStorage.getItem(baseKey+'installed')) button.hidden=true;
   } catch {}
 }
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();installEvent=ev;displayInstall();});
@@ -351,7 +351,7 @@ async function start() {
     if(legacy) {
       const {active,draft,rev}=JSON.parse(legacy);
       const mk=active.slice(0,7);
-      const dest=`weeklyDiaryDraft:v1:${location.pathname}:local:${mk}`;
+      const dest=draftPrefix+mk;
       if(!localStorage.getItem(dest)) {
         const row=toDay(active,{value:draft,rev},mk);
         localStorage.setItem(dest,JSON.stringify({schema:1,savedAt:Date.now(),days:[{...row,day_remark:draft.remark}]}));
@@ -361,11 +361,14 @@ async function start() {
     app.innerHTML=`<div id="weekly">${renderForm(context(book,month),e,Boolean(timetableApi),downloads('diary'))}</div>
       <div class="weekly-diary-page" id="journal" hidden></div>
       <footer>${icon('device-ssd')} Saved on this device · <span id="offline">Local storage</span></footer>`;
+    $('#activeProfile').textContent=account?account.email:'Local diary';
+    $('#activeProfile').title=account?account.email:'Stored in this browser';
+    watchAccount(()=>editor?.stop());
     editor=mountDiary(context(book,month),request);
     editor.refreshReadiness();
     showView(view);
-    const backupStatus=sessionStorage.getItem(prefix+'backupStatus');
-    if(backupStatus) {sessionStorage.removeItem(prefix+'backupStatus');notify(backupStatus);}
+    const backupStatus=sessionStorage.getItem(baseKey+'backupStatus');
+    if(backupStatus) {sessionStorage.removeItem(baseKey+'backupStatus');notify(backupStatus);}
   } catch(err) {
     app.textContent='Cannot load diary. Check browser storage permissions. '+err.message;
     return;

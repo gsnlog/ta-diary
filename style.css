@@ -19,6 +19,19 @@ body{margin:0}
 .bar nav button[aria-current=page]{background:#ffffff0c;color:white}
 .bar nav button[aria-current=page]::after{content:'';position:absolute;bottom:0;height:3px;left:10px;right:10px;background:#69bbff}
 .tools{margin-left:auto;gap:6px}
+.bar #activeProfile{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:175px;font-size:13px}
+.bar #activeProfile:empty{display:none}
+.site-links{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 20px;padding:0 12px 28px;font-size:13px}
+.site-links a{color:#365b80;text-underline-offset:3px}
+.account-card{display:grid;gap:2px;margin-bottom:14px;border-left:3px solid var(--blue);padding-left:12px}
+.account-card small,.account-card span{color:var(--muted);font-size:13px}
+.account-card strong,.verified-email,.erase strong{overflow-wrap:anywhere;color:var(--navy)}
+#modal .erase summary,#modal .erase button:not(#cancelErase){color:#a31e33}
+#modal .erase button,#modal #keepSeparate,#modal #moveDiary{margin:8px 6px 0 0}
+#modal .erase input{margin-bottom:6px}
+#modal button:disabled{opacity:.6;cursor:wait}
+#modal #syncStatus:empty{display:none}
+@media(max-width:1170px){.bar #activeProfile{display:none}}
 .tools button{font-size:13px}
 .tools [data-action=backup]{border:1px solid #ffffff52;padding:6px 12px}
 .tools [data-action=backup] span{display:inline}

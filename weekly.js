@@ -1,4 +1,5 @@
 // Adapted from static/weekly-diary.js. The PWA supplies data and persistence.
+import {draftPrefix,isCurrent} from './accounts.js';
 export function mountDiary(diary, request) {
   const root = document.querySelector('[data-weekly-diary]');
   const movementModes = Object.fromEntries(diary.movement_modes.map(({value, ...rules}) => [value, rules]));
@@ -79,7 +80,12 @@ export function mountDiary(diary, request) {
   let editRevision = 0;
 
   let rateDisplay = 'ordinary';
-  const draftKey = `weeklyDiaryDraft:v1:${root.dataset.viewerId}:${diary.operator.id}:${diary.month}`;
+  const draftKey = draftPrefix+diary.month;
+  const previousKey = `weeklyDiaryDraft:v1:${root.dataset.viewerId}:${diary.operator.id}:${diary.month}`;
+  if(draftPrefix.endsWith(':local:')&&previousKey!==draftKey&&localStorage.getItem(previousKey)&&!localStorage.getItem(draftKey)) {
+    localStorage.setItem(draftKey,localStorage.getItem(previousKey));
+    localStorage.removeItem(previousKey);
+  }
   const draftLifetime = 7 * 24 * 60 * 60 * 1000;
   const recovery = root.querySelector('[data-draft-recovery]');
   const saveHistory = document.getElementById('weeklyDiarySaveHistory');
@@ -1246,7 +1252,7 @@ export function mountDiary(diary, request) {
   }
 
   function storeDraft() {
-    if (!dirty || !baseline || composing || pendingDraft || !recovery) return;
+    if (!isCurrent() || !dirty || !baseline || composing || pendingDraft || !recovery) return;
     clearTimeout(draftTimer);
     try {
       if (localStorage.getItem(draftKey) !== knownDraft) {
@@ -1528,6 +1534,7 @@ export function mountDiary(diary, request) {
   });
   return {
     dirty:()=>dirty, collectDays, refreshReadiness,
+    stop(){dirty=false;clearTimeout(draftTimer);},
     profile(value) { diary.claim.headquarters=value.hq; refreshReadiness(); },
     progress(element, text) {
       updateProgress(element,text);
