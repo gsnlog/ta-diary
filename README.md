@@ -67,12 +67,14 @@ The **Local** timetable works offline. **Auto** uses local data first. The optio
 
 Records are stored in localStorage, subject to browser quotas. Clearing site data, removing a browser profile or losing the device can erase entries. Avoid private browsing. Backups contain unencrypted personal and pay details. Only use trusted devices and private destinations. Keep personal files out of the public site. Other pages hosted on the same web origin can access its storage, so use an origin you control.
 
-## Optional Google Drive sync for site owners
+## Google Drive sync
 
-The deployment works without Google services. To enable manual two-way sync with a single private app file, use the same OAuth client on both devices.
+The hosted app at [gsnlog.github.io/ta-diary](https://gsnlog.github.io/ta-diary/) already has a Google Web client ID. Choose **Sync → Connect Google Drive → Sign in with Google**. Review your records and choose **Confirm sync**. Repeat on your other device with the same Google account. During Google OAuth testing, the project owner must add each permitted account to the test users list.
+
+### For owners hosting their own copy
 
 1. In a Google Cloud project, enable the Drive API. Configure the OAuth consent screen and permitted users. Create a **Web application** OAuth client. Register the exact HTTPS origin, for example `https://yourname.github.io` without the repository path. For a local test also register `http://127.0.0.1:8134`.
-2. For this site use the origin `https://gsnlog.github.io`. Add the Drive app data scope `https://www.googleapis.com/auth/drive.appdata` and your test accounts. Under **Sync > Set up Drive on this device**, paste the public client ID ending in `.apps.googleusercontent.com` on each device. Alternatively, site owners can set `googleClientId` in `config.js` for all users. Never include a client secret. For a site-wide change, increment the cache version in `sw.js`, publish the changed files and close existing tabs and app windows to allow the update to activate.
+2. Add the Drive app data scope `https://www.googleapis.com/auth/drive.appdata` and your test accounts. Replace `googleClientId` in `config.js` with your own public Web client ID ending in `.apps.googleusercontent.com`. Never include a client secret. Leaving the ID empty enables **Sync → Set up Drive on this device** for per-device configuration. Increment the cache version in `sw.js`, publish the changed files and close existing tabs and app windows to allow the update to activate.
 3. Choose **Sync → Connect Google Drive → Sign in with Google**. Use the same Google account on both devices. Review the incoming copy before confirming. Sync again on the other device. Sync before and after editing, one device at a time. There is no automatic background sync.
 4. The app uses the [Google Identity token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model) and the [Drive application data folder](https://developers.google.com/workspace/drive/api/guides/appdata). The Drive copy is hidden from the normal Drive file list. The access token is held in memory. **Sign out** forgets that token and leaves local records in place. Access can also be revoked in your Google account. Keep file backups in case a sync fails or simultaneous writes overlap.
 
