@@ -6,7 +6,6 @@ const movement_modes=[
   {value:'trolley',label:'Trolley',vehicles:['Tly'],transport_label:'Trolley'},
   {value:'other',label:'Other',vehicles:[]}
 ];
-const ordinary_rate_bands=[{up_to_minutes:360,days:'0.30'},{up_to_minutes:720,days:'0.70'},{up_to_minutes:null,days:'1.00'}];
 
 export function toDay(date,record,month) {
   const d=record?.value||blank(), r=rates(date,d);
@@ -17,7 +16,8 @@ export function toDay(date,record,month) {
     default_day_type:'travel',day_type:d.legs.some(l=>l.arrival)?'multi_day':d.kind,
     hq_location:d.location,custom_day_label:d.custom,
     ordinary_days:d.rate==='ordinary'?d.amount:r.ordinary?decimal(r.ordinary):'',
-    enhanced_days:d.rate==='enhanced'?d.amount:'',
+    enhanced_days:d.rate==='enhanced'?d.amount:r.enhanced?decimal(r.enhanced):'',
+    rate_type:d.rate==='auto'?(d.autoRate||'ordinary'):d.rate,
     ordinary_rate_mode:d.rate==='auto'?'auto':'manual',
     legs:d.legs.map(l=>({
       mode:l.mode,train_number:l.number,transport_label:vehicleName(l),from:l.from,to:l.to,
@@ -35,7 +35,7 @@ export function context(book,month) {
       travel_leg_count:days.reduce((n,d)=>n+d.legs.length,0),progress_count:days.filter(d=>d.progress_text).length};
   });
   const saved=groups.flatMap(w=>w.days).map(d=>book.records[d.date]?.updated).filter(Boolean).sort();
-  return {month,weeks:groups,movement_modes,ordinary_rate_bands,guest:false,
+  return {month,weeks:groups,movement_modes,guest:false,
     claim:{headquarters:p.hq||''},operator:{name:[p.name,p.designation].filter(Boolean).join(' · ')||'My profile',id:'local'},
     start_display:fmt(groups[0].start),end_display:fmt(groups.at(-1).end),
     summary:{days:groups.length*7,progress_days:groups.reduce((n,w)=>n+w.progress_count,0),travel_legs:groups.reduce((n,w)=>n+w.travel_leg_count,0)},
@@ -63,10 +63,12 @@ export function fromDay(raw,previous) {
       // Week padding dates do not expose rates. Preserve existing manual days.
       d.rate=previous?.rate||'auto';
       d.amount=previous?.amount||'';
+      if(previous?.autoRate&&d.kind==='travel') d.autoRate=previous.autoRate;
     } else {
       const enhanced=raw.enhanced_days,ordinary=raw.ordinary_days;
       if(Number(enhanced)&&Number(ordinary)) fail(date,'ordinary_days','Choose either enhanced or ordinary days.');
-      if(enhanced && (!ordinary||Number(enhanced)!==0)) {d.rate='enhanced';d.amount=enhanced;}
+      if(raw.ordinary_rate_mode==='auto'&&raw.rate_type==='enhanced'&&d.kind==='travel'&&raw.legs.length) d.autoRate='enhanced';
+      else if(enhanced && (!ordinary||Number(enhanced)!==0)) {d.rate='enhanced';d.amount=enhanced;}
       else if(ordinary&&raw.ordinary_rate_mode==='manual') {d.rate='ordinary';d.amount=ordinary;}
     }
   }

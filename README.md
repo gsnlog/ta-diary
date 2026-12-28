@@ -8,9 +8,11 @@ An installable G.54 weekly diary and monthly Travelling Allowance journal. GitHu
 
 ### Account profiles and deletion
 
-- The original local diary stays in place on upgrade. On first connection, check the Google email before choosing to move your records or keep the local diary separate. Moving takes effect on confirmed sync. Drafts stay on this device.
-- Sync checks the Drive account ID and shows its email. Each account has separate records, drafts, private trains and sync history. Switch account opens that account’s local copy. Sync separately to fetch its Drive records. Sign out returns to the unlinked diary. A selected profile remains active offline until you sign out. Use different browser profiles for different people as local storage is unencrypted.
-- In Sync, open **Delete personal data**. To remove both copies, delete the Drive backup first and the current local profile second. Each action requires typing DELETE. Remove records on other devices and any downloaded copies separately.
+- Open the **Profiles** button (two people) or choose **Profile → Manage profiles** in Weekly Diary. Select **New profile**, enter a profile name or employee name and choose **Create profile**. A profile name labels the diary in the app. Reports use the employee name.
+- Save diary changes before switching. Select a profile, then choose **Edit active profile** to change names, employee details or railway. Each profile has its own diary, TA journal, drafts, private trains and sync history. You can create, switch and edit profiles offline, including under a connected account. Anyone with access to this browser can read local records.
+- Existing records and the original Drive backup remain under **Original profile**. When connecting a device diary, verify the Google email and choose whether to move it. If the original backup belongs to someone else, choose **Move local diary as a new profile instead**. A move takes effect on confirmation. Drafts stay on the device.
+- Use **Sync → Sync Google Drive** for the active profile. On another device choose **Sync → Browse Drive profiles**, sign in, select the matching profile, review and confirm. The short ID distinguishes profiles with similar names. Repeat for each profile you want offline. **Switch account** opens a local copy for a different Google account. **Sign out** returns to device-only profiles.
+- **Delete active profile** removes the selected profile from this browser. To remove its Drive copy too, first use **Sync → Delete personal data → Delete Drive backup**. Each action requires typing DELETE. Remove other device and file copies separately. Deleting the last connected profile on this device returns you to local diaries.
 
 ## Publish the app
 
@@ -30,7 +32,8 @@ To preview from the source workspace on a Windows PC with Python 3, run **Start 
 - In **Daily Progress**, optionally enter **Reports submitted**. Choose **Apply progress**, then **Save diary**. This entry appears in the last column of the G.54 form and does not create a TA claim. Each weekly heading uses the Saturday ending date.
 - For train travel, type a five-digit train number, then choose the departure and arrival stations. Check the scheduled times and edit them as needed. For longer trips, select **Multi-day Movement** and set an arrival date. Complete the destination and arrival time on the arrival date.
 - Open **Readiness checklist** to review missing information. Use **Save diary** for all changed dates. Unsaved changes can be recovered from a local draft for up to seven days. Reports and backups include saved records only.
-- **TA Journal** shows the selected calendar month's ordinary and enhanced rate days. The calculation follows the reference project's elapsed-time bands. Up to six hours counts as 0.30 days, over six through twelve as 0.70 and over twelve as 1.00. You can select manual ordinary or enhanced days. These are rate-day totals. No monetary pay rates are assumed.
+- Under **Rates**, choose **Ordinary** or **Enhanced**. Both use the first departure and final arrival, including stops. Up to six hours earns 0.30 points, over six through twelve earns 0.70 and over twelve earns 1.00. Each date contributes to one column. A manual entry overrides that day’s calculation. Use the calculator button to restore it.
+- Changing **Rates** moves the current month’s points, including manual values, to the selected category. Review and select **Save diary** to keep that change. Older diaries keep their saved categories until you change them. **TA Journal** and exports show separate totals.
 - Multi-day journeys appear across the travel dates. Automatic days belong to the departure date. Check each subsequent date and enter a manual rate where needed.
 
 ## Download a report
@@ -64,12 +67,12 @@ Open **Timetables** to search by train number, name, station code or station nam
 
 The original 77 numbers are included. The [Tiruchchirappalli to Mayiladuturai service](https://www.confirmtkt.com/train-schedule/16834) previously listed under 16234 is included under [its corrected number 16834](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2034437&lang=2&reg=48). The [Maveli Express](https://www.confirmtkt.com/train-schedule/16234) uses 16234 [from 1 January 2027](https://udayavani.com/karnataka/mangaluru-vande-bharat-express-train-numbers-change-january-2027-743585?lang=en). Existing diary entries retain their saved train numbers and times.
 
-The **Local** timetable works offline. **Auto** uses local data first. The optional **API** setting requires a public HTTPS timetable service configured in `config.js` as `timetableApi`. The app appends the train number to that URL and expects JSON with the same route structure as `trains.json`. Never include a private service key in the public site.
+Enter a five-digit train number for automatic lookup in this profile’s private trains and the downloaded public timetable, even offline. If there is no match, enter stations and times manually.
 
 ## Transfer records using Gmail or another file service
 
-1. Choose **Sync → Download backup**. Keep an independent copy outside the browser. Use **Share file** where supported or attach the JSON file in Gmail yourself. You can also put it in a private Drive, OneDrive or other cloud folder.
-2. On the other device, save the attachment, open the app and select **Sync → Import backup**. Choose the JSON file and review the incoming record count and name.
+1. Choose **Sync → Download backup** for each profile. Keep independent copies outside the browser. Use **Share file** where supported or attach the JSON file in Gmail yourself. You can also put it in a private Drive, OneDrive or other cloud folder.
+2. On the other device, save the attachment, open the matching profile and select **Sync → Import backup**. Choose the JSON file and review the incoming record count and name.
 3. **Merge backup** keeps unique days and brings across newer edits and deletions. When both devices changed the same record independently, select which version to keep. **Replace from file** discards local-only records after confirmation. Make a separate backup first.
 4. Transfer a fresh file after editing. A mailed attachment is a snapshot. Existing Android ZIP files and SQLite databases have a different format.
 
@@ -93,6 +96,7 @@ The hosted app at [gsnlog.github.io/ta-diary](https://gsnlog.github.io/ta-diary/
 No build or npm install is required to run the published site. Increment `cacheName` in `sw.js` for each app release (CSV-only changes use the generated version) and keep the precache list in sync with static files. Close all app windows after updating and reopen online. Keep the publication URL stable. The source workspace also contains these checks.
 
 - `node --test tests/model.test.mjs` runs date, allowance, validation and merge tests with Node 24.
+- `node tests/accounts.mjs` tests profile management, offline isolation, Google account checks and cross-device sync using simulated Drive files.
 - `npm install --no-save --ignore-scripts exceljs@4.4.0 playwright-core@1.59.1` installs test dependencies. Set `CHROME_PATH` to a Chromium executable, then run `node tests/browser.mjs`. The test uses isolated browser profiles, a loopback server and simulated Google endpoints.
 - `python package-release.py` generates the verified site-only ZIP from the source workspace.
 

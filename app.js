@@ -2,7 +2,6 @@ import {today,fmt,monthTitle,fields,vehicleName,decimal,emptyBook,parseBook,edit
 import {renderForm} from './form.js';
 import {mountDiary} from './weekly.js';
 import {context,checklist,saveChanges,toDay} from './diary-store.js';
-import {timetableApi} from './config.js';
 import {printReport,excelReport,pdfReport} from './reports.js';
 import {backup} from './backup.js';
 import {startTimetables} from './timetable-sync.js';
@@ -11,7 +10,7 @@ import {trainEditor} from './private-trains.js';
 
 const $=s=>document.querySelector(s);
 const app=$('#app'), modal=$('#modal');
-import {baseKey,prefix,draftPrefix,account,isCurrent,watchAccount} from './accounts.js';
+import {baseKey,prefix,draftPrefix,account,isCurrent,watchAccount,profileId,profileName,localProfiles,createProfile,switchProfile} from './accounts.js';
 const key=prefix+'records', draftKey=prefix+'draft';
 let book,original,editor,progressElement,trains=[],timetables,installEvent,timer,ready=false;
 const params=new URLSearchParams(location.search);
@@ -89,7 +88,24 @@ function updateRailway() {
     if(!kicker) continue;
     kicker.textContent=name+' · '+description;
     $(root+' .weekly-diary-form-mark small').textContent=code;
+    const heading=$(root+' .weekly-diary-heading');
+    if(!heading.querySelector('.rail-line')) heading.querySelector('.weekly-diary-summary').insertAdjacentHTML('beforebegin',railLine());
   }
+}
+function railLine() {
+  const coach=x=>`<g transform="translate(${x},0)"><rect x="0" y="42" width="102" height="24" rx="3"/>
+    <path d="M6 66V47h7v19m76 0V47h7v19M0 60h102M4 42l5-3h83l5 3"/>
+    ${Array.from({length:7},(_,i)=>`<rect x="${18+10*i}" y="48" width="7" height="7" rx="1"/>`).join('')}
+    <circle cx="13" cy="69" r="3"/><circle cx="89" cy="69" r="3"/></g>`;
+  return `<svg class="rail-line" viewBox="0 0 480 90" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+    <path opacity=".55" d="M0 73h480M0 77h480M23 73V9h4v64M27 15l40 10H27M250 73V9h4v64M254 15l40 10h-40M0 25h480M0 12q130 23 252 0 119 23 228 0"/>
+    <g fill="var(--rail-ink)">${coach(12)}${coach(118)}${coach(224)}
+    <path d="M331 66V43l7-4h82l13 16v11zM335 39h50l-21-13h-12l21 13M391 39h19l5-5h-29z"/>
+    <path d="M417 44h-11v10h19zM338 45h9v21h-9zM353 46h43v8h-43zM357 50h35M331 59h100"/>
+    ${[343,353,363,400,410,420].map(x=>`<circle cx="${x}" cy="69" r="3"/>`).join('')}</g>
+    <path d="M114 61h4m102 0h4m102 0h5M465 73V36m-4 0h8v13h-8z"/>
+    <circle cx="465" cy="40" r="2" fill="#ffc164" stroke="none"/><path d="M433 59h8" stroke="#ffc164" stroke-width="3"/>
+  </svg>`;
 }
 function loadMonth(value) {
   if(!safeDate(value)) return notify('Choose a valid month.');
@@ -99,28 +115,16 @@ function loadMonth(value) {
   url.search=new URLSearchParams({month:value,view});
   location.assign(url.href);
 }
-async function findTrain(url,signal) {
-  const query=new URL(url,location.origin);
-  const number=decodeURIComponent(query.pathname.split('/').pop());
-  const source=query.searchParams.get('source');
+async function findTrain(number) {
   const personal=saved('train:'+number);
-  if(!personal&&source!=='api') await timetables.ready;
+  if(!personal) await timetables.ready;
   const train=personal||trains.find(t=>t.number===number);
-  if(train&&(personal||source!=='api')) {
-    return {route:train.route,timetable:{source:'local',running_days:train.running_days,note:train.note,valid_from:train.valid_from}};
-  }
-  if(source!=='local'&&timetableApi) {
-    const response=await fetch(timetableApi+encodeURIComponent(number),{signal,credentials:'omit'});
-    const data=await response.json();
-    if(!response.ok||!Array.isArray(data.route)) throw Error('Timetable unavailable.');
-    return {route:data.route.map((s,i)=>({...s,sequence:i+1})),timetable:{source:'online',running_days:data.running_days||''}};
-  }
-  throw Error('No local timetable. Enter stations and times manually.');
+  if(!train) throw Error('No local timetable. Enter stations and times manually.');
+  return train;
 }
 function response(data,ok=true) {return {ok,json:async()=>data};}
 async function request(url,options) {
   try {
-    if(url.includes('/trains/')) return response(await findTrain(url,options.signal));
     const {days}=JSON.parse(options.body);
     if(url.endsWith('/readiness')) return response({readiness:checklist(book,days)});
     if(!url.endsWith('/travel')) throw Error('Unknown diary operation.');
@@ -210,22 +214,70 @@ async function showTimetable(query='') {
   timetableChanged(timetables.state);
 }
 
-function showProfile() {
-  const hints={pay:'Use up to two decimal places.',submitted:'Printed after “Submitted to” on the Weekly Diary.',footer:'Printed Below Diary ( Leave it blank it not needed )'};
-  popup('Travelling Allowance Journal',`<p>These details are used in the TA Journal and Weekly Diary for every month.</p>
-    <form id="profile"><div class="profile-fields">
-    <div class="profile-field-row">
-      <label for="taProfile-railway" class="form-label fw-semibold">Railway header</label>
-      <select id="taProfile-railway" name="railway" class="form-select" aria-describedby="railwayHint">
-        ${Object.entries(railways).map(([key,r])=>`<option value="${key}" ${key===railwayCode(profile())?'selected':''}>${r.name}</option>`).join('')}
-      </select>
-      <div class="form-text" id="railwayHint">Applies to TA and Diary PDFs, Excel files and printouts.</div>
-    </div>
-    ${Object.entries(fields).map(([id,label])=>`<div class="profile-field-row">
-      <label for="taProfile-${id}" class="form-label fw-semibold">${label}</label>
-      <input id="taProfile-${id}" class="form-control" name="${id}" value="${e(profile()[id])}" maxlength="120" ${id==='pay'?'inputmode="decimal"':''}>
-      <div class="form-text">${hints[id]||''}</div></div>`).join('')}</div>
-    <div class="saveRow">${button('close','','Cancel','plain')}<button class="primary">Save TA details</button></div></form>`);
+function refreshProfiles() {
+  const picker=$('#weeklyDiaryOperator');
+  const list=localProfiles();
+  picker.replaceChildren(...list.map(p=>new Option(p.name+(list.some(other=>other.id!==p.id&&other.name===p.name)?' · '+(p.id.slice(0,6)||'Original'):''),p.id)));
+  picker.add(new Option('Manage profiles…','manage'));
+  picker.value=profileId;
+  picker.onchange=()=>{
+    const id=picker.value;
+    picker.value=profileId;
+    if(editor.dirty()) return notify('Select Save diary before changing profiles.');
+    if(id==='manage') return showProfiles();
+    try {switchProfile(id);reopen();}
+    catch(err) {notify(err.message);}
+  };
+  $('#activeProfile span').textContent=list.length===1&&!profile().alias&&!profile().name?'Profiles':profileName(book);
+  $('#activeProfile').title='Manage profiles · '+profileName(book)+' · '+(account?.email||'This device');
+}
+function reopen(message) {
+  if(message) sessionStorage.setItem(baseKey+'backupStatus',message);
+  const url=new URL(location.href);
+  url.searchParams.set('view',view);
+  url.hash='';
+  if(url.href===location.href) location.reload();
+  else location.replace(url.href);
+}
+function showProfiles() {
+  const list=localProfiles().sort((a,b)=>Number(b.id===profileId)-Number(a.id===profileId));
+  popup('Profiles',`<div class="account-card"><small>${account?'Google account':'Local profiles'}</small>
+    <strong>${e(account?.email||'This device')}</strong></div>
+    <div class="profile-tools">${button('createProfile','plus-lg','New profile','primary')}
+      ${button('backup','arrow-repeat','Sync &amp; backup')}</div>
+    <div class="profile-list">${list.map(p=>`
+      <button type="button" data-action="${p.id===profileId?'profile':'switchProfile'}" data-id="${p.id}" aria-current="${p.id===profileId}">
+        <span>${e(p.name)}</span><span>${p.id===profileId?'Active':'Switch'}</span>
+        <small>${p.id?'ID '+p.id.slice(0,8):'Original profile'} · ${p.synced?'Last synced '+e(new Date(p.synced).toLocaleString()):'On this device'}</small>
+      </button>`).join('')}</div>
+    <div class="profile-tools">${button('profile','pencil','Edit active profile')}
+      ${button('eraseProfile','trash','Delete active profile','danger')}</div>
+    <p>Switch to a profile to edit its details, manage its diary or sync it. Each profile has separate records and backups.</p>`);
+}
+function showProfile(creating=false) {
+  const current=creating?{}:profile();
+  const hints={alias:'Only shown in the app.',name:'Printed on reports.',submitted:'Printed after “Submitted to”.',footer:'Printed Below Diary ( Leave it blank it not needed )'};
+  const field=id=>`<div class="profile-field-row">
+    <label for="taProfile-${id}">${fields[id]||'Profile name'}</label>
+    <input id="taProfile-${id}" class="form-control" name="${id}" value="${e(current[id])}" maxlength="${id==='alias'?60:120}"
+      ${id==='pay'?'inputmode="decimal" placeholder="0.00"':''} ${id==='alias'?'placeholder="Use employee name"':''}
+      ${hints[id]?'aria-describedby="hint-'+id+'"':''}>
+    ${hints[id]?`<div class="form-text" id="hint-${id}">${hints[id]}</div>`:''}</div>`;
+  const railway=`<div class="profile-field-row"><label for="taProfile-railway">Railway header</label>
+    <select id="taProfile-railway" name="railway" class="form-select">
+      ${Object.entries(railways).map(([key,r])=>`<option value="${key}" ${key===railwayCode(current)?'selected':''}>${r.name}</option>`).join('')}
+    </select></div>`;
+  const group=(title,mark,ids)=>`<fieldset><legend>${icon(mark)}${title}</legend>
+    <div class="profile-fields">${ids.map(id=>id==='railway'?railway:field(id)).join('')}</div></fieldset>`;
+  popup(creating?'New profile':'Edit TA profile',`
+    <div class="profile-intro"><div><strong>${e(account?.email||'This device')}</strong>
+      <span>${creating?'Enter a profile or employee name to start a new diary.':'These details apply to every month in this profile.'}</span></div>
+      ${creating?'':button('profiles','people','Manage profiles')}</div>
+    <form id="profile" data-new="${creating}">
+      ${group('Employee','person-badge',['alias','name','designation','pay','pf','staff'])}
+      ${group('Posting','geo-alt',['hq','unit','division','branch'])}
+      ${group('Report settings','file-earmark-text',['railway','submitted','footer'])}
+      <div class="saveRow">${button('close','','Cancel','plain')}<button class="primary">${icon('check2')}${creating?'Create profile':'Save TA details'}</button></div></form>`);
 }
 function showProgress(element) {
   progressElement=element;
@@ -240,8 +292,8 @@ async function act(b) {
   const {action,date}=b.dataset;
   if(action==='close') return modal.close();
   if(action==='profile') return showProfile();
-  if(action==='rules') return popup('TA rules',`<p>Ordinary rate days use elapsed time from the first departure to the final arrival, including stops.</p>
-    <table><tr><th>Elapsed time</th><th>Ordinary days</th></tr><tr><td>Up to 6 hours</td><td>0.30</td></tr><tr><td>Over 6 to 12 hours</td><td>0.70</td></tr><tr><td>Over 12 hours</td><td>1.00</td></tr></table>
+  if(action==='rules') return popup('TA rules',`<p>Ordinary and Enhanced use elapsed time from the first departure to the final arrival, including stops.</p>
+    <table><tr><th>Elapsed time</th><th>Rate days</th></tr><tr><td>Up to 6 hours</td><td>0.30</td></tr><tr><td>Over 6 to 12 hours</td><td>0.70</td></tr><tr><td>Over 12 hours</td><td>1.00</td></tr></table>
     <p>Choose manual ordinary or enhanced days to override the calculation. Only one rate applies per date. Rest, NH, leave and HQ receive zero TA.</p>
     <p>For multi-day travel, the automatic rate is assigned to the departure date. Add manual rates on subsequent dates if required. Check your entitlement before submitting.</p>`);
   if(action==='timetable') return showTimetable();
@@ -260,13 +312,14 @@ async function act(b) {
     if(confirm('Clear movements, progress, rates and remarks for '+fmt(day.dataset.day)+'?')) editor.clear(day);
     return;
   }
-  if(editor.dirty()) return notify('Select Save diary to keep your changes before continuing.');
-  if(action==='backup'||action==='account') return backup({popup,modal,timetables,notify:message=>{
-    sessionStorage.setItem(baseKey+'backupStatus',message);
-    location.reload();
-  },book,commit:next=>{
-    commit(next);
-  },prefix,e});
+  if(editor.dirty()) {
+    if(modal.open) modal.close();
+    return notify('Select Save diary to keep your changes before continuing.');
+  }
+  if(action==='profiles') return showProfiles();
+  if(action==='createProfile') return showProfile(true);
+  if(action==='switchProfile') {switchProfile(b.dataset.id);return reopen();}
+  if(action==='backup'||action==='eraseProfile') return backup({popup,modal,timetables,notify:reopen,book,commit,prefix,e,erase:action==='eraseProfile'});
   if(['print','pdf','excel'].includes(action)) {
     const selected=$(view==='ta'?'#journal [name=month]':'#weeklyDiaryMonth');
     if(selected.value!==month) return notify('Load the selected month before exporting.');
@@ -305,9 +358,22 @@ document.addEventListener('submit',ev=>{
     }
     if(f.id==='profile') {
       const p=Object.fromEntries(new FormData(f));
-      if(p.pay&&!/^\d+(?:\.\d{1,2})?$/.test(p.pay)) throw Error('Enter numeric pay with up to two decimal places.');
+      if(p.pay&&!/^\d+(?:\.\d{1,2})?$/.test(p.pay)) {
+        f.elements.pay.focus();
+        throw Error('Enter numeric pay with up to two decimal places.');
+      }
+      p.alias=p.alias.trim();
+      if(!p.alias) delete p.alias;
+      if(f.dataset.new==='true') {
+        if(!p.alias&&!p.name.trim()) {
+          f.elements.alias.focus();
+          throw Error('Enter a profile name or employee name.');
+        }
+        createProfile(edit(emptyBook(),'profile',p));
+        return reopen('Profile created');
+      }
       commit(edit(book,'profile',p));
-      $('#weeklyDiaryOperator option').textContent=context(book,month).operator.name;
+      refreshProfiles();
       editor.profile(p);
       if(view==='ta') showView('ta');
       else updateRailway();
@@ -317,7 +383,8 @@ document.addEventListener('submit',ev=>{
     if(modal.open) {
       const error=modal.querySelector('[role=alert]')||document.createElement('p');
       error.setAttribute('role','alert');error.textContent=err.message;
-      f.querySelector('.saveRow')?.before(error);
+      if(f.id==='profile') f.querySelector('.saveRow').prepend(error);
+      else f.querySelector('.saveRow')?.before(error);
     } else notify(err.message);
   }
 });
@@ -358,13 +425,12 @@ async function start() {
         localStorage.removeItem(draftKey);
       }
     }
-    app.innerHTML=`<div id="weekly">${renderForm(context(book,month),e,Boolean(timetableApi),downloads('diary'))}</div>
+    app.innerHTML=`<div id="weekly">${renderForm(context(book,month),e,downloads('diary'))}</div>
       <div class="weekly-diary-page" id="journal" hidden></div>
       <footer>${icon('device-ssd')} Saved on this device · <span id="offline">Local storage</span></footer>`;
-    $('#activeProfile').textContent=account?account.email:'Local diary';
-    $('#activeProfile').title=account?account.email:'Stored in this browser';
+    refreshProfiles();
     watchAccount(()=>editor?.stop());
-    editor=mountDiary(context(book,month),request);
+    editor=mountDiary(context(book,month),request,findTrain);
     editor.refreshReadiness();
     showView(view);
     const backupStatus=sessionStorage.getItem(baseKey+'backupStatus');

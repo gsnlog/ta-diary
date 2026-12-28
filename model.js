@@ -47,11 +47,12 @@ export function duration(date, legs) {
   }
   return end-minutes(legs[0].left);
 }
+export const ratePoints=minutes=>minutes===null?0:minutes<=360?0.3:minutes<=720?0.7:1;
 export function rates(date,entry) {
-  const elapsed=duration(date,entry.legs);
-  const auto=elapsed===null?0:elapsed<=360?0.3:elapsed<=720?0.7:1;
-  const ordinary=entry.kind==='travel' && entry.rate==='auto'?auto:entry.rate==='ordinary'?Number(entry.amount):0;
-  return {ordinary,enhanced:entry.rate==='enhanced'?Number(entry.amount):0};
+  const auto=entry.rate==='auto';
+  const points=auto?(entry.kind==='travel'?ratePoints(duration(date,entry.legs)):0):Number(entry.amount);
+  const enhanced=(auto?entry.autoRate:entry.rate)==='enhanced';
+  return {ordinary:enhanced?0:points,enhanced:enhanced?points:0};
 }
 export const decimal = n => n.toFixed(4).replace(/(\.\d\d)0?0?$/,'$1').replace(/(\.\d{3})0$/,'$1');
 const validDate = d => typeof d==='string' && /^(19|20|21)\d\d-\d\d-\d\d$/.test(d) && isFinite(+utc(d)) && offset(d,0)===d;
@@ -72,6 +73,8 @@ export function validateDay(date,d) {
     throw Error('Enter rate days from 0 to 999.9999, using up to four decimal places.');
   if(d.kind==='travel'&&!d.legs.length&&!d.remark.trim()&&!d.progress&&!d.reports?.trim()&&d.rate==='auto')
     throw Error('Enter a diary remark or add a movement.');
+  if(d.autoRate!==undefined&&(d.rate!=='auto'||d.autoRate!=='enhanced'||d.kind!=='travel'))
+    throw Error('Invalid automatic rate.');
   for(const l of d.legs) {
     if(l?.offset!==undefined&&(!Number.isInteger(l.offset)||l.offset<0||l.offset>8)) throw Error('Invalid train day offset.');
     if(l?.running!==undefined&&!str(l.running,300)||l?.source!==undefined&&!str(l.source,40)) throw Error('Invalid train details.');
@@ -125,6 +128,7 @@ export function parseBook(raw) {
     if(r.value===null) continue;
     if(k==='profile') {
       if(!r.value||!Object.keys(fields).every(f=>str(r.value[f]))) throw Error('Invalid profile.');
+      if(r.value.alias!==undefined&&!str(r.value.alias,60)) throw Error('Invalid profile name.');
       if(r.value.railway!==undefined&&!has(railways,r.value.railway)) throw Error('Invalid railway header.');
     } else if(k.startsWith('train:')) validateTrain(k,r.value);
     else validateDay(k,r.value);

@@ -1,8 +1,8 @@
 // Adapted from templates/weekly_diary.html in the supplied Asset Management app.
 const types = {travel:'Travel',multi_day:'Multi-day Movement',rest:'Rest',nh:'NH',leave:'Leave',hq:'HQ',other:'Other'};
 const dayOptions=day=>Object.entries(types).map(([key,text])=>`<option value="${key}" ${day.day_type===key?'selected':''}>${text}</option>`).join('');
-export function renderForm(diary,e,apiEnabled,downloads) {
-  return `<section class="weekly-diary-page" data-weekly-diary data-viewer-id="${e(location.pathname)}" data-profile-url="#profile" data-rate-display="ordinary" data-timetable-source="local" data-max-legs-per-day="12">
+export function renderForm(diary,e,downloads) {
+  return `<section class="weekly-diary-page" data-weekly-diary data-viewer-id="${e(location.pathname)}" data-profile-url="#profile" data-rate-display="ordinary" data-max-legs-per-day="12">
   <section class="weekly-diary-panel weekly-diary-overview" aria-label="Diary overview">
   <header class="weekly-diary-heading">
     <div class="weekly-diary-title-group">
@@ -23,7 +23,7 @@ export function renderForm(diary,e,apiEnabled,downloads) {
     <form novalidate method="get" class="weekly-diary-filters" aria-label="Diary controls">
       <label for="weeklyDiaryMonth">Month<input id="weeklyDiaryMonth" type="month" name="month" value="${e(diary.month)}" required></label>
       
-      <label for="weeklyDiaryOperator">Operator<select id="weeklyDiaryOperator" name="user_id" required><option value="local">${e(diary.operator.name)}</option></select></label>
+      <label for="weeklyDiaryOperator">Profile<select id="weeklyDiaryOperator" name="user_id"></select></label>
       
       <button class="btn btn-outline-primary" type="submit"><i class="bi bi-arrow-repeat"></i> Load diary</button>
     </form>
@@ -60,28 +60,16 @@ export function renderForm(diary,e,apiEnabled,downloads) {
           <div class="weekly-diary-option-buttons">
             <input class="btn-check" id="diaryRateEnhanced" type="radio" name="rate_display" value="enhanced" data-rate-display-option autocomplete="off"><label class="btn btn-sm btn-outline-primary" for="diaryRateEnhanced">Enhanced</label>
             <input class="btn-check" id="diaryRateOrdinary" type="radio" name="rate_display" value="ordinary" data-rate-display-option autocomplete="off" checked><label class="btn btn-sm btn-outline-primary" for="diaryRateOrdinary">Ordinary</label>
-            <input class="btn-check" id="diaryRateBoth" type="radio" name="rate_display" value="both" data-rate-display-option autocomplete="off"><label class="btn btn-sm btn-outline-primary" for="diaryRateBoth">Both</label>
           </div>
-          <button class="btn btn-sm btn-outline-secondary weekly-diary-help-button" type="button" data-diary-tooltip title="Choose which rate inputs to show. Values are preserved when switching. TA exports always include both rate columns." aria-label="About rate inputs" aria-describedby="weeklyDiaryRateDisplayHelp"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
-          <span class="visually-hidden" id="weeklyDiaryRateDisplayHelp">Choose which rate inputs to show. Values are preserved when switching. TA exports always include both rate columns.</span>
-        </fieldset>
-        <fieldset class="weekly-diary-rate-display" aria-describedby="weeklyDiaryTimetableHelp">
-          <legend class="visually-hidden">Train timings</legend>
-          <span class="weekly-diary-option-title" aria-hidden="true">Timings</span>
-          <div class="weekly-diary-option-buttons">
-            <input class="btn-check" id="diaryTimingsAuto" type="radio" name="timetable_source" value="auto" data-timetable-source autocomplete="off"><label class="btn btn-sm btn-outline-primary" for="diaryTimingsAuto">Auto</label>
-            <input class="btn-check" id="diaryTimingsLocal" type="radio" name="timetable_source" value="local" data-timetable-source autocomplete="off" checked><label class="btn btn-sm btn-outline-primary" for="diaryTimingsLocal">Local</label>
-            <input class="btn-check" id="diaryTimingsApi" type="radio" name="timetable_source" value="api" data-timetable-source ${apiEnabled?"":"disabled"} autocomplete="off"><label title="Requires a configured timetable service" class="btn btn-sm btn-outline-primary" for="diaryTimingsApi">API</label>
-          </div>
-          <button class="btn btn-sm btn-outline-secondary weekly-diary-help-button" type="button" data-diary-tooltip title="Local is the default. Enter a five-digit train number to load timings automatically. Auto uses local timings first, then the API if configured. Local and API use only the selected source. The Timetable button is available with Auto or API. Schedules update automatically when online. Verify timings before claiming." aria-label="About train timings" aria-describedby="weeklyDiaryTimetableHelp"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
-          <span class="visually-hidden" id="weeklyDiaryTimetableHelp">Local is the default. Enter a five-digit train number to load timings automatically. Auto uses local timings first, then the API if configured. Local and API use only the selected source. The Timetable button is available with Auto or API. Schedules update automatically when online. Verify timings before claiming.</span>
+          <button class="btn btn-sm btn-outline-secondary weekly-diary-help-button" type="button" data-diary-tooltip title="Select one rate for this month. Switching moves points to the selected rate, including manual amounts. Save diary to apply." aria-label="About rate inputs" aria-describedby="weeklyDiaryRateDisplayHelp"><i class="bi bi-info-circle" aria-hidden="true"></i></button>
+          <span class="visually-hidden" id="weeklyDiaryRateDisplayHelp">Select one rate for this month. Switching moves points to the selected rate, including manual amounts. Save diary to apply.</span>
         </fieldset>
         <div class="weekly-diary-option-links">
           <a class="btn btn-sm btn-outline-primary" href="#timetable" title="View and correct stored train timetables"><i class="bi bi-clock" aria-hidden="true"></i> Timetables</a>
           <a class="btn btn-sm btn-outline-primary" href="#profile" data-diary-tooltip title="Open your TA profile to edit the details used in reports." aria-describedby="weeklyDiaryProfileHelp"><i class="bi bi-person" aria-hidden="true"></i> TA profile</a>
-          <button class="btn btn-sm btn-outline-secondary" type="button" data-diary-tooltip title="Ordinary rate days use the first departure to the final arrival: up to 6 hours = 0.30; over 6 to 12 hours = 0.70; over 12 hours = 1.00. You can override the calculated rate. Enter either Enhanced or Ordinary rate per date." aria-describedby="weeklyDiaryRulesHelp"><i class="bi bi-info-circle" aria-hidden="true"></i> TA rules</button>
+          <button class="btn btn-sm btn-outline-secondary" type="button" data-diary-tooltip title="Ordinary and Enhanced use the first departure to the final arrival: up to 6 hours = 0.30; over 6 to 12 hours = 0.70; over 12 hours = 1.00. You can override the calculated rate. Enter either Enhanced or Ordinary rate per date." aria-describedby="weeklyDiaryRulesHelp"><i class="bi bi-info-circle" aria-hidden="true"></i> TA rules</button>
           <span class="visually-hidden" id="weeklyDiaryProfileHelp">Open your TA profile to edit the details used in reports.</span>
-          <span class="visually-hidden" id="weeklyDiaryRulesHelp">Ordinary rate days use the first departure to the final arrival: up to 6 hours = 0.30; over 6 to 12 hours = 0.70; over 12 hours = 1.00. You can override the calculated rate. Enter either Enhanced or Ordinary rate per date.</span>
+          <span class="visually-hidden" id="weeklyDiaryRulesHelp">Ordinary and Enhanced use the first departure to the final arrival: up to 6 hours = 0.30; over 6 to 12 hours = 0.70; over 12 hours = 1.00. You can override the calculated rate. Enter either Enhanced or Ordinary rate per date.</span>
         </div>
       </div>
     </section>
@@ -132,9 +120,9 @@ export function renderForm(diary,e,apiEnabled,downloads) {
               <div class="weekly-diary-leg-list" data-legs role="region" tabindex="0" aria-label="Daily movements for ${e(day.date_display)}; scroll horizontally to view all columns"></div>
               ${day.in_claim_month ? `
               <div class="weekly-diary-rates" data-day-rates>
-                <label data-rate-field="enhanced"><span>Enhanced rate days</span><input class="form-control" type="text" inputmode="decimal" name="enhanced_days" data-day-field maxlength="8" value="${e(day.enhanced_days)}"></label>
+                <label data-rate-field="enhanced"><span>Enhanced rate days</span><input class="form-control" type="text" inputmode="decimal" name="enhanced_days" aria-describedby="ordinaryRateNote-${e(day.date)}" data-day-field maxlength="8" value="${e(day.enhanced_days)}"></label>
                 <label data-rate-field="ordinary"><span>Ordinary rate days</span><input class="form-control" type="text" inputmode="decimal" name="ordinary_days" data-day-field maxlength="8" value="${e(day.ordinary_days)}" aria-describedby="ordinaryRateNote-${e(day.date)}"><input type="hidden" name="ordinary_rate_mode" data-day-field value="${e(day.ordinary_rate_mode)}"><small class="weekly-diary-rate-note" id="ordinaryRateNote-${e(day.date)}" data-ordinary-note aria-live="polite"></small></label>
-                <button class="btn btn-sm btn-outline-primary weekly-diary-rate-reset" type="button" data-calculate-ordinary data-diary-tooltip aria-label="Use calculated ordinary rate" title="Use calculated ordinary rate" hidden><i class="bi bi-calculator" aria-hidden="true"></i></button>
+                <button class="btn btn-sm btn-outline-primary weekly-diary-rate-reset" type="button" data-calculate-ordinary data-diary-tooltip aria-label="Use calculated rate" title="Use calculated rate" hidden><i class="bi bi-calculator" aria-hidden="true"></i></button>
               </div>
               ` : ''}
             </div>

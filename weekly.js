@@ -1,6 +1,7 @@
 // Adapted from static/weekly-diary.js. The PWA supplies data and persistence.
+import {duration,ratePoints,decimal} from './model.js';
 import {draftPrefix,isCurrent} from './accounts.js';
-export function mountDiary(diary, request) {
+export function mountDiary(diary, request, findTrain) {
   const root = document.querySelector('[data-weekly-diary]');
   const movementModes = Object.fromEntries(diary.movement_modes.map(({value, ...rules}) => [value, rules]));
   const status = document.getElementById('weeklyDiaryStatus');
@@ -79,7 +80,9 @@ export function mountDiary(diary, request) {
   let dirty = false;
   let editRevision = 0;
 
-  let rateDisplay = 'ordinary';
+  const ratedDays=diary.weeks.flatMap(w=>w.days).filter(d=>d.in_claim_month&&(d.ordinary_days||d.enhanced_days));
+  const rateKey=draftPrefix+'rate:'+diary.month;
+  let rateDisplay = ratedDays[0]?.rate_type || 'ordinary';
   const draftKey = draftPrefix+diary.month;
   const previousKey = `weeklyDiaryDraft:v1:${root.dataset.viewerId}:${diary.operator.id}:${diary.month}`;
   if(draftPrefix.endsWith(':local:')&&previousKey!==draftKey&&localStorage.getItem(previousKey)&&!localStorage.getItem(draftKey)) {
@@ -101,25 +104,14 @@ export function mountDiary(diary, request) {
   let movementId = 0;
   let journeyGroups = '';
   try {
-    const stored = sessionStorage.getItem('weeklyDiaryRateDisplay');
-    if (['enhanced', 'ordinary', 'both'].includes(stored)) rateDisplay = stored;
+    const stored = sessionStorage.getItem(rateKey);
+    if (!ratedDays.length && ['enhanced', 'ordinary'].includes(stored)) rateDisplay = stored;
   } catch (_) { /* Display selection still works when storage is unavailable. */ }
 
   function applyRateDisplay() {
     root.dataset.rateDisplay = rateDisplay;
     root.querySelectorAll('[data-rate-display-option]').forEach(option => { option.checked = option.value === rateDisplay; });
-    root.querySelectorAll('[data-rate-field]').forEach(field => { field.hidden = rateDisplay !== 'both' && field.dataset.rateField !== rateDisplay; });
-  }
-
-  function timetableSource() {
-    return root.querySelector('[data-timetable-source]:checked')?.value || 'local';
-  }
-
-  function applyTimetableSource() {
-    root.dataset.timetableSource = timetableSource();
-    root.querySelectorAll('[data-leg]').forEach(row => {
-      row.querySelector('[data-lookup]').hidden = timetableSource() === 'local' || row.querySelector('[data-mode]').value !== 'train';
-    });
+    root.querySelectorAll('[data-rate-field]').forEach(field => { field.hidden = field.dataset.rateField !== (field.closest('[data-day]')?.dataset.rate || rateDisplay); });
   }
 
   function escapeHtml(value) {
@@ -218,7 +210,7 @@ export function mountDiary(diary, request) {
   }
 
   function legTemplate(leg, day) {
-    leg = Object.assign({mode:'train', vehicle:'C', departure_day:1, arrival_day:1, time_source:'online'}, leg || {});
+    leg = Object.assign({mode:'train', vehicle:'C', departure_day:1, arrival_day:1, time_source:'manual'}, leg || {});
     leg.departure_day = Math.min(9, Math.max(1, Number(leg.departure_day) || 1));
     leg.arrival_day = Math.min(9, Math.max(leg.departure_day, Number(leg.arrival_day) || 1));
     leg.time_source = String(leg.time_source || 'manual');
@@ -236,7 +228,6 @@ export function mountDiary(diary, request) {
         <label class="weekly-diary-leg-left"><span class="visually-hidden">Left</span><input data-left type="time" value="${escapeHtml(leg.left)}"></label>
         <label class="weekly-diary-leg-arrived"><span class="visually-hidden">Arrived</span><input data-arrived type="time" value="${escapeHtml(leg.arrived)}"></label>
         <label class="weekly-diary-leg-vehicle"><span class="visually-hidden" data-vehicle-title>${leg.mode === 'train' ? 'Carriage' : 'Vehicle'}</span>${movementControl(leg.mode, 'vehicle', leg.vehicle)}</label>
-        <button class="btn btn-sm btn-outline-primary weekly-diary-leg-lookup" type="button" data-lookup ${leg.mode !== 'train' || timetableSource() === 'local' ? 'hidden' : ''}><i class="bi bi-cloud-download" aria-hidden="true"></i><span>Timetable</span></button>
         <div class="weekly-diary-leg-actions">
           <button class="btn btn-sm btn-outline-primary" type="button" data-copy-movement aria-label="Copy movement" title="Copy movement"><i class="bi bi-copy" aria-hidden="true"></i></button>
           <button class="btn btn-sm btn-outline-primary" type="button" data-paste-movement aria-label="Paste movement" title="Paste into this movement" disabled><i class="bi bi-clipboard" aria-hidden="true"></i></button>
@@ -345,7 +336,7 @@ export function mountDiary(diary, request) {
     syncDayRates(dayElement);
     positionDayRates(dayElement);
     dayElement.querySelectorAll('[data-leg]').forEach(updateMovementDates);
-    updateOrdinaryRate(dayElement);
+    updateDayRate(dayElement);
     syncRemarks(dayElement);
     updatePasteButtons();
   }
@@ -360,7 +351,7 @@ export function mountDiary(diary, request) {
     fields.forEach(field => {
       if (disabled && !field.disabled) {
         field._enabledRate = field.value;
-        field.value = '0';
+        field.value = field.name===dayElement.dataset.rate+'_days'?'0':'';
       } else if (!disabled && field.disabled) {
         const value = field._enabledRate ?? field.value;
         field.value = automatic && !Number(value) ? '' : value;
@@ -479,48 +470,52 @@ export function mountDiary(diary, request) {
     picker.focus();
   }
 
-  function ordinaryDuration(dayElement) {
-    const rows = [...dayElement.querySelectorAll('[data-leg]')];
-    if (!rows.length) return null;
-    let firstStart;
-    let previousEnd;
-    for (const row of rows) {
-      const left = row.querySelector('[data-left]').value;
-      const arrived = row.querySelector('[data-arrived]').value;
-      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(left) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(arrived)) return null;
-      const minutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
-      let start = minutes(left);
-      const multiDay = !row.querySelector('[data-arrival-date]').disabled;
-      const arrivalDate = row.querySelector('[data-arrival-date]').value;
-      const offset = multiDay ? dateDistance(dayElement.dataset.day, arrivalDate)
-        : Number(row.dataset.arrivalDay || 1) - Number(row.dataset.departureDay || 1);
-      if (!Number.isFinite(offset) || (multiDay && offset <= 0)) return null;
-      let end = minutes(arrived) + offset * 1440;
-      if (end < start) end += 1440;
-      if (previousEnd !== undefined) {
-        const offset = Math.max(0, Math.ceil((previousEnd - start) / 1440)) * 1440;
-        start += offset;
-        end += offset;
-      }
-      if (firstStart === undefined) firstStart = start;
-      previousEnd = end;
+  function travelMinutes(day) {
+    const legs = [...day.querySelectorAll('[data-leg]')].map(row=>({
+      left:row.querySelector('[data-left]').value,
+      arrived:row.querySelector('[data-arrived]').value,
+      arrival:row.querySelector('[data-arrival-date]').disabled?'':row.querySelector('[data-arrival-date]').value,
+      offset:Number(row.dataset.arrivalDay||1)-Number(row.dataset.departureDay||1)
+    }));
+    if ([...day.querySelectorAll('[data-arrival-date]:enabled')].some(f=>!f.value||f.value<=day.dataset.day)) return null;
+    return duration(day.dataset.day,legs);
+  }
+  function rateField(day,type=day.dataset.rate) {
+    return day.querySelector('[name="'+type+'_days"]');
+  }
+  function chooseRate(type) {
+    if (!['ordinary','enhanced'].includes(type)) return;
+    rateDisplay=type;
+    let changed=false;
+    for (const day of root.querySelectorAll('[data-day]')) {
+      const old=rateField(day);
+      if (!old || day.dataset.rate===type) continue;
+      const next=rateField(day,type);
+      if (!old.disabled && (old.value || day.querySelector('[data-leg]'))) changed=true;
+      next.value=old.value;
+      if (old._enabledRate!==undefined) next._enabledRate=old._enabledRate;
+      delete old._enabledRate;
+      old.value='';
+      clearFieldError(old);
+      day.dataset.rate=type;
+      updateDayRate(day);
     }
-    return previousEnd - firstStart;
+    applyRateDisplay();
+    try { sessionStorage.setItem(rateKey,type); } catch {}
+    if (changed) markDirty('Rate changed for this month. Review the points and select Save diary.');
   }
 
-  function updateOrdinaryRate(dayElement) {
-    const field = dayElement.querySelector('[name="ordinary_days"]');
+  function updateDayRate(dayElement) {
+    const field = rateField(dayElement);
     const mode = dayElement.querySelector('[name="ordinary_rate_mode"]');
     if (!field || !mode) return;
-    const duration = ordinaryDuration(dayElement);
-    const enhanced = Number(dayElement.querySelector('[name="enhanced_days"]').value) > 0;
+    const duration = travelMinutes(dayElement);
     const continuation = Boolean(dayElement.querySelector('[data-continuation]'));
     const coveredOnly = continuation && !dayElement.querySelector('[data-leg]');
-    const eligible = (dayElement.dataset.noTa !== 'true' || continuation) && !enhanced;
+    const eligible = (dayElement.dataset.noTa !== 'true' || continuation);
     const calculated = mode.value === 'auto' && eligible && !coveredOnly;
     if (calculated) {
-      const band = duration === null ? null : diary.ordinary_rate_bands.find(item => item.up_to_minutes === null || duration <= item.up_to_minutes);
-      field.value = band?.days || '';
+      field.value = duration === null ? '' : decimal(ratePoints(duration));
       clearFieldError(field);
     }
     field.classList.toggle('is-calculated', calculated && duration !== null);
@@ -529,7 +524,7 @@ export function mountDiary(diary, request) {
     const manual = eligible && mode.value === 'manual' && Boolean(field.value.trim());
     field.classList.toggle('is-diary-warning', manual);
     const calculationNote = calculated && duration !== null ? `Calculated · ${Math.floor(duration / 60)}h ${duration % 60}m` : '';
-    const warning = [manual ? 'Ordinary rate entered manually; automatic calculation is overridden. You can still save.' : '', missingTimes ? 'Enter departure and arrival times.' : ''].filter(Boolean).join(' ');
+    const warning = [manual ? 'Manual points override the calculated rate.' : '', missingTimes ? 'Enter departure and arrival times.' : ''].filter(Boolean).join(' ');
     setWarningTooltip(field, warning);
     if (!warning) {
       if (calculationNote) field.title = calculationNote;
@@ -556,11 +551,12 @@ export function mountDiary(diary, request) {
     return [day, home];
   }));
   root.querySelectorAll('[data-day]').forEach(dayElement => {
-    renderDay(dayElement, daysByDate.get(dayElement.dataset.day).legs || []);
+    const saved = daysByDate.get(dayElement.dataset.day);
+    dayElement.dataset.rate = saved.ordinary_days || saved.enhanced_days ? saved.rate_type : rateDisplay;
+    renderDay(dayElement, saved.legs || []);
     syncDayType(dayElement);
   });
   updateTravelCounts();
-  applyTimetableSource();
   updateConnections();
   syncJourneyRows();
 
@@ -718,7 +714,7 @@ export function mountDiary(diary, request) {
       day.querySelector('[data-day-stationary]').hidden = hasContinuation || day.dataset.noTa !== 'true';
       if (!hasContinuation) target.querySelector('[data-continuation-heading]')?.remove();
       syncDayRates(day);
-      updateOrdinaryRate(day);
+      updateDayRate(day);
       positionDayRates(day);
       syncRemarks(day);
     });
@@ -742,8 +738,7 @@ export function mountDiary(diary, request) {
     row.dataset.arrivalDay = '1';
     row.querySelector('[data-label-title]').textContent = manual ? 'Transport label' : 'Train number';
     row.querySelector('[data-vehicle-title]').textContent = manual ? 'Vehicle' : 'Carriage';
-    row.querySelector('[data-lookup]').hidden = manual || timetableSource() === 'local';
-    row.dataset.source = manual ? 'manual' : 'online_override';
+    row.dataset.source = 'manual';
     updateTimeTooltip(row);
     const note = row.querySelector('[data-leg-status]');
     note.textContent = '';
@@ -868,20 +863,19 @@ export function mountDiary(diary, request) {
     });
   }
 
-  function populateSchedule(row, payload) {
-    row._route = payload.route;
+  function populateSchedule(row, schedule) {
+    row._route = schedule.route;
     const fromField = row.querySelector('[data-from-field]');
     const toField = row.querySelector('[data-to-field]');
     const currentFrom = stationCode(row.querySelector('[data-from]'));
     const currentTo = stationCode(row.querySelector('[data-to]'));
-    fromField.innerHTML = `<select data-from><option value="">Select From</option>${payload.route.filter(stop => stop.departure).map(stop => `<option value="${stop.sequence}" data-code="${escapeHtml(stop.code)}" ${stop.code === currentFrom ? 'selected' : ''}>${escapeHtml(stop.code)} · ${escapeHtml(stop.name)}</option>`).join('')}</select>`;
+    fromField.innerHTML = `<select data-from><option value="">Select From</option>${schedule.route.filter(stop => stop.departure).map(stop => `<option value="${stop.sequence}" data-code="${escapeHtml(stop.code)}" ${stop.code === currentFrom ? 'selected' : ''}>${escapeHtml(stop.code)} · ${escapeHtml(stop.name)}</option>`).join('')}</select>`;
     const matchedFrom = [...fromField.querySelectorAll('option')].find(option => option.dataset.code?.toLowerCase() === currentFrom.toLowerCase());
     fromField.querySelector('select').value = matchedFrom?.value || '';
     toField.innerHTML = '<select data-to disabled><option value="">Select From first</option></select>';
-    row.dataset.checkedAt = payload.provider_timestamp || new Date().toISOString();
-    row._scheduleSource = payload.timetable?.source === 'local' ? 'local' : 'online';
-    row.dataset.source = row._scheduleSource;
-    row.dataset.runningDays = payload.timetable?.running_days || '';
+    row.dataset.checkedAt = new Date().toISOString();
+    row.dataset.source = 'local';
+    row.dataset.runningDays = schedule.running_days || '';
     updateTimeTooltip(row);
     const note = row.querySelector('[data-leg-status]');
     note.textContent = '';
@@ -901,25 +895,18 @@ export function mountDiary(diary, request) {
     const controller = new AbortController();
     row._lookupController = controller;
     const number = row.querySelector('[data-label]').value.trim();
-    const source = timetableSource();
     const note = row.querySelector('[data-leg-status]');
     if (!number) { note.textContent = 'Enter a train number first.'; note.classList.remove('is-passive'); note.classList.add('is-error'); return; }
     note.classList.remove('is-passive', 'is-error');
     note.textContent = 'Loading timetable…';
-    const lookupButton = row.querySelector('[data-lookup]');
-    lookupButton.disabled = true;
     row.setAttribute('aria-busy', 'true');
-    window.DesktopUI?.setBusy(lookupButton, true);
     try {
-      const response = await request(`/api/weekly-diary/trains/${encodeURIComponent(number)}?source=${source}`, {signal: controller.signal});
-      const payload = await response.json();
+      const schedule = await findTrain(number);
       if (controller.signal.aborted || !row.isConnected || row.querySelector('[data-mode]').value !== 'train' || row.querySelector('[data-label]').value.trim() !== number) return;
-      if (!response.ok) throw new Error(payload.error || 'Timetable lookup failed.');
-      const schedule = payload.timetable;
       if (schedule?.valid_from && row.closest('[data-day]').dataset.day < schedule.valid_from) {
         throw Error(schedule.note);
       }
-      populateSchedule(row, payload);
+      populateSchedule(row, schedule);
       if (schedule?.note) {
         const hint = document.createElement('p');
         hint.className = 'weekly-diary-leg-status schedule-note';
@@ -934,9 +921,7 @@ export function mountDiary(diary, request) {
       note.classList.add('is-error');
     } finally {
       if (row._lookupController === controller) {
-        lookupButton.disabled = false;
         row.removeAttribute('aria-busy');
-        window.DesktopUI?.setBusy(lookupButton, false);
       }
     }
   }
@@ -951,7 +936,7 @@ export function mountDiary(diary, request) {
       const target = appendLegs(day, [{}]);
       target.lastElementChild._defaultFrom = true;
       target.lastElementChild.querySelector('[data-mode]').focus();
-      updateOrdinaryRate(day);
+      updateDayRate(day);
       markDirty();
       return;
     }
@@ -969,14 +954,14 @@ export function mountDiary(diary, request) {
         return;
       }
       appendLegs(day, copiedLegs);
-      updateOrdinaryRate(day);
+      updateDayRate(day);
       markDirty(`Pasted movements into ${date}. Select Save diary to keep the changes.`);
       return;
     }
     if (event.target.closest('[data-calculate-ordinary]')) {
       day.querySelector('[name="ordinary_rate_mode"]').value = 'auto';
-      updateOrdinaryRate(day);
-      day.querySelector('[name="ordinary_days"]').focus();
+      updateDayRate(day);
+      rateField(day).focus();
       markDirty();
       return;
     }
@@ -1001,7 +986,7 @@ export function mountDiary(diary, request) {
       positionDayRates(day);
       applyRateDisplay();
       updatePasteButtons();
-      updateOrdinaryRate(day);
+      updateDayRate(day);
       replacement.querySelector('[data-paste-movement]').focus();
       markDirty('Movement pasted. Select Save diary to keep the changes.');
     } else if (event.target.closest('[data-remove]')) {
@@ -1011,9 +996,9 @@ export function mountDiary(diary, request) {
       row.remove();
       if (!target.querySelector('[data-leg]')) renderDay(day, []);
       positionDayRates(day);
-      updateOrdinaryRate(day);
+      updateDayRate(day);
       markDirty();
-    } else if (event.target.closest('[data-lookup]')) lookup(row);
+    }
   });
 
   root.addEventListener('change', event => {
@@ -1021,15 +1006,8 @@ export function mountDiary(diary, request) {
       moveMovement(event.target.closest('[data-leg]'), event.target);
       return;
     }
-    if (event.target.matches('[data-timetable-source]')) {
-      root.querySelectorAll('[data-leg]').forEach(row => { clearTimeout(row._lookupTimer); row._lookupController?.abort(); });
-      applyTimetableSource();
-      return;
-    }
     if (event.target.matches('[data-rate-display-option]')) {
-      rateDisplay = event.target.value;
-      applyRateDisplay();
-      try { sessionStorage.setItem('weeklyDiaryRateDisplay', rateDisplay); } catch (_) { /* Optional display preference. */ }
+      chooseRate(event.target.value);
       return;
     }
     if (event.target.matches('[data-day-type]')) {
@@ -1083,7 +1061,7 @@ export function mountDiary(diary, request) {
         row.querySelector('[data-arrived]').value = to.arrival || '';
         row.dataset.departureDay = from.departure_day || 1;
         row.dataset.arrivalDay = to.arrival_day || 1;
-        row.dataset.source = row._scheduleSource || 'online';
+        row.dataset.source = 'local';
         const note = row.querySelector('[data-leg-status]');
         note.textContent = '';
         note.classList.add('is-passive');
@@ -1097,7 +1075,7 @@ export function mountDiary(diary, request) {
       note.classList.remove('is-error');
     }
     updateTimeTooltip(row);
-    updateOrdinaryRate(row.closest('[data-day]'));
+    updateDayRate(row.closest('[data-day]'));
     markDirty();
   });
 
@@ -1111,7 +1089,7 @@ export function mountDiary(diary, request) {
     }
     if (event.target.matches('[data-arrival-date]')) {
       updateMovementDates(event.target.closest('[data-leg]'));
-      updateOrdinaryRate(event.target.closest('[data-day]'));
+      updateDayRate(event.target.closest('[data-day]'));
     }
     if (event.target.matches('input[data-from], input[data-to]')) {
       event.target.dataset.code = '';
@@ -1139,17 +1117,16 @@ export function mountDiary(diary, request) {
     const day = event.target.closest('[data-day]');
     if (event.target.matches('[name="ordinary_days"], [name="enhanced_days"]')) {
       const mode = day.querySelector('[name="ordinary_rate_mode"]');
-      if (mode) mode.value = 'manual';
+      if (mode) mode.value = event.target.value.trim() ? 'manual' : 'auto';
     }
-    if (event.target.matches('[name="enhanced_days"], [name="ordinary_days"]') && Number(event.target.value) > 0) {
-      const day = event.target.closest('[data-day]');
+    if (event.target.matches('[name="enhanced_days"], [name="ordinary_days"]')) {
       const otherName = event.target.name === 'enhanced_days' ? 'ordinary_days' : 'enhanced_days';
       const otherRate = day.querySelector(`[name="${otherName}"]`);
       otherRate.value = '';
       clearFieldError(otherRate);
     }
     if (event.target.matches('[name="custom_day_label"]')) syncDayType(event.target.closest('[data-day]'));
-    if (event.target.matches('[data-left], [data-arrived], [name="ordinary_days"], [name="enhanced_days"]')) updateOrdinaryRate(day);
+    if (event.target.matches('[data-left], [data-arrived], [name="ordinary_days"], [name="enhanced_days"]')) updateDayRate(day);
     if (event.target.closest('[data-leg], [data-day-field]')) {
       clearFieldError(event.target);
       markDirty();
@@ -1185,7 +1162,7 @@ export function mountDiary(diary, request) {
       arrived: row.querySelector('[data-arrived]').value,
       departure_day: Number(row.dataset.departureDay || 1),
       arrival_day: Number(row.dataset.arrivalDay || 1),
-      time_source: row.dataset.source || (mode === 'train' ? 'online_override' : 'manual'),
+      time_source: row.dataset.source || 'manual',
       running_days: row.dataset.runningDays || '',
       multi_day: !row.querySelector('[data-arrival-date]').disabled,
       schedule_checked_at: row.dataset.checkedAt || ''
@@ -1206,6 +1183,7 @@ export function mountDiary(diary, request) {
   function collectDays() {
     return [...root.querySelectorAll('[data-day]')].map(day => {
       const fields = fieldValues(day, '[data-day-field]');
+      if (fields.ordinary_days || fields.enhanced_days || day.querySelector('[data-leg]')) fields.rate_type = day.dataset.rate;
       if (day.querySelector('[data-day-remark]')) {
         fields.day_remark = remarkValue(day);
         delete fields.journey_purpose;
@@ -1298,9 +1276,18 @@ export function mountDiary(diary, request) {
         field.value = day.day_remark || (field.dataset.remarkMode === 'progress' ? originalProgress(element) : '');
       }
       updateProgress(element, day.progress || "");
+      element.dataset.rate = day.rate_type==='enhanced'||day.enhanced_days && !day.ordinary_days ? 'enhanced' : 'ordinary';
       renderDay(element, day.legs);
       syncDayType(element);
     });
+    const restoredRate=draft.days.find(d=>['ordinary','enhanced'].includes(d.rate_type))?.rate_type;
+    if(restoredRate) {
+      rateDisplay=restoredRate;
+      for(const day of root.querySelectorAll('[data-day]')) {
+        if(!day.querySelector('[data-leg]')&&!rateField(day)?.value) day.dataset.rate=rateDisplay;
+      }
+    }
+    applyRateDisplay();
     localSavedAt = draft.savedAt;
     offerDraft(null);
     markDirty('Draft restored on this device. Review the entries, then select Save diary.');
