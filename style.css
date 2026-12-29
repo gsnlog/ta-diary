@@ -3,7 +3,7 @@
  --app-surface:#fff;--app-muted-color:#526174;--app-surface-muted:#f5f7fb;--app-success:#087451;
  --app-danger:#b9273e;--mobile-topbar-height:0px;--bs-body-color:#111827;--bs-body-bg:#f3f5f9}
 /* Keep the diary movement controls on their original palette and grid. */
-:root{--rail-ink:#102d50;--rail-teal:#006f67;--rail-mint:#e7f6f3;--rail-line:#d4e0e9;--rail-slate:#486178;--rail-amber:#ffc164}
+:root{--rail-ink:#102d50;--rail-teal:#006f67;--rail-mint:#e7f6f3;--rail-line:#d4e0e9;--rail-slate:#486178;--app-scale:1}
 body{margin:0}
 [hidden],#paper{display:none!important}
 .wrap{width:min(1640px,96%);margin:auto}
@@ -263,23 +263,22 @@ th{background:#f0f5fb}
  .weekly-diary-page .weekly-diary-overview,.journal.card{
    border:1px solid var(--rail-line);border-radius:16px;box-shadow:none;background:white}
  .weekly-diary-overview .weekly-diary-heading{
-   background:var(--rail-ink);color:white;padding:20px 24px;gap:20px;border-radius:15px 15px 0 0}
+   color:var(--rail-ink);padding:20px 22px;gap:20px;border-bottom:1px solid var(--rail-line)}
  .weekly-diary-overview .weekly-diary-title-group{align-items:center;gap:18px;flex-shrink:0}
  .weekly-diary-overview .weekly-diary-form-mark{
-   border:1px solid #98b3c6;border-radius:7px;background:transparent;box-shadow:none;
-   height:66px;width:66px;flex-basis:66px;color:white;overflow:hidden;grid-template-rows:1fr 22px}
+   border:1px solid #bbdcd6;border-radius:12px;background:var(--rail-mint);box-shadow:none;
+   height:60px;width:60px;flex-basis:60px;color:var(--rail-teal);overflow:hidden;grid-template-rows:1fr 22px}
  .weekly-diary-overview .weekly-diary-form-mark small{
-   display:grid;place-items:center;background:var(--rail-amber);color:var(--rail-ink);
+   display:grid;place-items:center;background:var(--rail-teal);color:white;
    width:100%;height:100%;margin:0;font-size:12px;letter-spacing:.12em}
- .weekly-diary-overview .weekly-diary-heading p{color:#c6dbe9;font-size:14px;margin:0}
- .weekly-diary-overview .weekly-diary-heading h1{color:white;font-size:34px;margin:3px 0;line-height:1.12}
+ .weekly-diary-overview .weekly-diary-heading p{color:var(--rail-slate);font-size:14px;margin:0}
+ .weekly-diary-overview .weekly-diary-heading h1{color:var(--rail-ink);font-size:32px;margin:3px 0;line-height:1.12}
  .weekly-diary-overview .weekly-diary-heading .weekly-diary-kicker{
-   color:#99e3da!important;font-size:11px;font-weight:650;letter-spacing:.11em}
- .rail-line{color:#82b7c5;flex:1 1 0;min-width:0;max-width:510px;height:82px;margin-inline:1vw;opacity:.82}
- .weekly-diary-overview .weekly-diary-summary>div{border-color:#44607c;padding:4px 20px}
+   color:var(--rail-teal)!important;font-size:11px;font-weight:650;letter-spacing:.11em}
+ .weekly-diary-overview .weekly-diary-summary>div{border-color:var(--rail-line);padding:4px 20px}
  .weekly-diary-overview .weekly-diary-summary dt,.weekly-diary-overview .weekly-diary-summary dd span{
-   font:500 14px/1.3 "Segoe UI",sans-serif;color:#c6dbe9}
- .weekly-diary-overview .weekly-diary-summary dd{color:white;font-size:30px}
+   font:500 14px/1.3 "Segoe UI",sans-serif;color:var(--rail-slate)}
+ .weekly-diary-overview .weekly-diary-summary dd{color:var(--rail-ink);font-size:28px}
  .weekly-diary-overview .weekly-diary-summary dd span{margin-left:4px}
  .weekly-diary-page .weekly-diary-overview .weekly-diary-toolbar{
    gap:12px 18px;padding:16px 22px;border:0}
@@ -324,9 +323,9 @@ th{background:#f0f5fb}
  .weekly-diary-page .weekly-diary-week-index>a:is(:hover,:focus-visible){background:var(--rail-mint);border-color:var(--rail-teal)}
  #modal{border-radius:16px;color:var(--rail-ink);max-height:90dvh;scroll-padding-block:80px}
  #modal::backdrop{background:rgba(10,32,53,.54)}
- #modal header{padding:13px 22px;border-bottom-color:var(--rail-line);background:var(--rail-ink);color:white}
- #modal header .plain{color:white}
- #modal header .plain:hover{background:#284869}
+ #modal header{padding:13px 22px;border-bottom-color:var(--rail-line);background:white;color:var(--rail-ink)}
+ #modal header .plain{color:var(--rail-slate)}
+ #modal header .plain:hover{background:var(--rail-mint)}
  #modal h2{font-size:22px}
  #modal .inside{line-height:1.5}
  #modal .inside button,.journal button{min-height:41px;border-radius:9px;font-size:14px}
@@ -370,7 +369,6 @@ th{background:#f0f5fb}
  .weekly-diary-overview #weeklyDiaryOperator{max-width:none}
  .weekly-diary-overview .weekly-diary-actions:has(.report-downloads){justify-content:flex-start}
 }
-@media screen and (max-width:950px){.rail-line{display:none}}
 @media screen and (max-width:760px){
  .bar button,.bar .tools button,#modal button,#modal .inside button{min-height:44px;min-width:44px}
  .bar .tools #activeProfile,.bar .tools [data-action=profile],.bar .tools [data-action=install]{padding:6px}
@@ -381,7 +379,7 @@ th{background:#f0f5fb}
  .weekly-diary-overview .weekly-diary-heading p{font-size:13px}
  .weekly-diary-overview .weekly-diary-heading .weekly-diary-kicker{font-size:10px;letter-spacing:.05em}
  .weekly-diary-overview .weekly-diary-form-mark{height:56px;width:54px;flex-basis:54px;grid-template-rows:1fr 18px}
- .weekly-diary-overview .weekly-diary-summary{border-top:1px solid #44607c;padding-top:12px;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .weekly-diary-overview .weekly-diary-summary{border-top:1px solid var(--rail-line);padding-top:12px;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .weekly-diary-overview .weekly-diary-summary>div{display:flex;gap:6px;align-items:center;padding:0 0 0 9px;justify-content:space-between}
  .weekly-diary-overview .weekly-diary-summary>div:first-child{padding:0}
  .weekly-diary-overview .weekly-diary-summary dt,.weekly-diary-overview .weekly-diary-summary dd span{font-size:12px}
@@ -411,4 +409,150 @@ th{background:#f0f5fb}
  .bar .brand img{display:none}
  .weekly-diary-overview .weekly-diary-options-content .weekly-diary-option-links i{display:none}
  .weekly-diary-overview .weekly-diary-actions .report-downloads .btn{padding-inline:2px}
+}
+
+/* Workspace navigation, transfer review and accessibility preferences. */
+.bar #menuButton,.phone-action,.journal-float{display:none}
+#notice{pointer-events:none}
+.skip-app{position:fixed;top:-100px;left:12px;z-index:1100;padding:12px;background:white;color:#004f48}
+.skip-app:focus{top:12px}
+@media screen {
+ .bar .wrap{gap:clamp(12px,3vw,48px)}
+ .bar .tools button{padding-inline:10px}
+ .bar .tools [data-action=access] i{font-size:21px}
+ .bar .brand{letter-spacing:-.5px}
+ .weekly-diary-overview,.journal.card,#modal{--rail-ink:#172c43}
+ #modal .sync-directions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+ #modal .sync-directions button{margin:0;min-height:70px;flex-direction:column;gap:4px;border:1px solid #acd4cc;background:#f0faf7;color:#005d56}
+ #modal .sync-directions button i{font-size:24px;line-height:1}
+ #modal .sync-directions button:hover{background:#dbf3ed}
+ #modal .copy-warning{border-left:3px solid #b67a1e;background:#fff8e9;color:#693e08;padding:12px}
+ #modal .copy-review{overflow-wrap:anywhere}
+ #modal .copy-review details{margin:0}
+ #modal .copy-review .profile-tools{margin-bottom:0}
+ #modal .sync-help{font-size:14px}
+ #modal .scale-head,.scale-controls,#modal .access-choice{display:flex;justify-content:space-between;align-items:center;gap:12px}
+ #modal .scale-head label,#scaleValue{font-size:17px;font-weight:650}
+ #scaleValue{color:var(--rail-teal);font-variant-numeric:tabular-nums}
+ .scale-controls{margin-block:12px}
+ #modal .scale-controls button{min-width:44px;min-height:44px;padding:6px}
+ #modal #uiScale{accent-color:var(--rail-teal);padding:0;cursor:pointer}
+ #modal .access-choice{padding:14px 0;border-top:1px solid var(--rail-line);cursor:pointer}
+ .access-choice small{display:block;color:var(--rail-slate);font-weight:400;margin-top:2px;font-size:13px}
+ #modal .access-choice input{width:42px;height:25px;appearance:none;border-radius:20px;position:relative;border:1px solid #899ca9;background:#e4ebef;flex-shrink:0;cursor:pointer}
+ #modal .access-choice input:before{content:'';position:absolute;left:3px;top:3px;border-radius:50%;width:17px;height:17px;background:#526675}
+ #modal .access-choice input:checked{background:var(--rail-teal);border-color:var(--rail-teal)}
+ #modal .access-choice input:checked:before{left:20px;background:white}
+ #modal #accessStatus,#modal #scaleHint{font-size:13px}
+ #modal .saveRow{flex-wrap:wrap}
+ #modal .week-picker,#modal .export-picker{display:grid;gap:10px}
+ #modal .week-picker button{justify-content:flex-start;min-height:52px;flex-wrap:wrap}
+ #modal .week-picker button span{font-weight:400;color:var(--rail-slate)}
+ #modal .week-picker i{margin-left:auto}
+ #modal .week-picker [aria-current]{background:var(--rail-mint);border-color:var(--rail-teal)}
+ #modal .export-picker .report-downloads{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #modal .export-picker button{white-space:normal;min-height:48px;padding-inline:6px}
+ #modal .export-picker [data-action=print]::after{content:attr(title)}
+ #modal .export-picker p{margin:0;overflow-wrap:anywhere}
+ #app,.bar,.site-links,#modal:not(:has(#accessibility,.side-menu)){zoom:var(--app-scale)}
+ #modal:not(:has(#accessibility,.side-menu)){max-height:calc(90dvh / var(--app-scale));max-width:calc(94vw / var(--app-scale))}
+ #app{container:workspace / inline-size}
+ .bar .wrap{flex-wrap:wrap;height:auto;min-height:66px;row-gap:0}
+ .bar nav{height:66px}
+ .bar .tools{flex-wrap:wrap}
+ #app .weekly-diary-overview .weekly-diary-title-group{flex-shrink:1}
+ .access-contrast{--rail-slate:#172c43;--rail-line:#56697a;--rail-teal:#004942;--muted:#233547;--app-muted-color:#1a3043;--app-primary:#00418c;--blue:#00418c;--line:#506675}
+ .access-contrast body :is(input,select,textarea,button,.btn,summary,.weekly-diary-panel,.weekly-diary-day){border-color:#435d70!important}
+ .access-contrast :is(.bar,#modal,.weekly-diary-page) :focus-visible{outline:3px solid #111!important;outline-offset:2px}
+ .access-targets body :is(.bar,#app,#modal) :is(button,a.btn,select,input:not([type=checkbox],[type=radio],[type=hidden]),summary,.btn-check+label){
+   min-height:48px!important}
+ .access-targets body :is(.bar,#app,#modal) :is(button,.btn-check+label){min-width:44px}
+ .access-targets .weekly-diary-leg-fields .weekly-diary-leg-actions{width:auto;flex-wrap:wrap}
+ .access-targets #app [data-day] button{padding-inline:6px}
+ .access-links a,.access-links a.btn{text-decoration:underline!important;text-underline-offset:3px}
+ .access-motion *,.access-motion *::before,.access-motion *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+ body:has(#modal[open]){overflow-y:hidden}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
+@media(forced-colors:active){#modal .access-choice input{appearance:auto}#modal .access-choice input:before{display:none}}
+@container workspace (max-width:1200px){
+ #app .weekly-diary-page .weekly-diary-overview .weekly-diary-toolbar{grid-template-columns:minmax(0,1fr)}
+ #app .weekly-diary-overview :is(#weeklyDiaryStatus,#weeklyDiarySaveHistory){grid-area:auto;text-align:left}
+ #app .weekly-diary-overview .weekly-diary-actions{flex-wrap:wrap;justify-content:flex-start}
+}
+@container workspace (max-width:740px){
+ #app .weekly-diary-overview .weekly-diary-heading{flex-direction:column;align-items:stretch;gap:12px}
+ #app .weekly-diary-overview .weekly-diary-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .weekly-diary-overview .weekly-diary-summary>div{padding-inline:8px}
+ #app .weekly-diary-overview .report-downloads{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .weekly-diary-filters:has(select){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .weekly-diary-filters:has(select)>button{grid-column:1/-1}
+}
+@container workspace (max-width:340px){
+ .enlarged #weekly .weekly-diary-empty{flex-wrap:wrap}
+ .enlarged #weekly .weekly-diary-empty>span{flex-basis:100%}
+ .enlarged #weekly .weekly-diary-leg-fields .weekly-diary-leg-actions{grid-column:1/-1}
+ .enlarged #weekly .weekly-diary-week-meta span{white-space:normal}
+ #app .weekly-diary-overview .weekly-diary-heading,#app .weekly-diary-overview .weekly-diary-toolbar{padding:10px}
+ #app .weekly-diary-overview .weekly-diary-heading h1{font-size:22px}
+ #app .weekly-diary-form-mark{display:none}
+ #app .weekly-diary-overview .weekly-diary-summary>div{display:grid;justify-content:start}
+ #app .weekly-diary-filters,#app .weekly-diary-filters:has(select){grid-template-columns:minmax(0,1fr)}
+ #app .weekly-diary-overview .weekly-diary-option-links,#app .weekly-diary-rate-display{flex-wrap:wrap}
+ #app .weekly-diary-overview .report-downloads .btn{white-space:normal;padding-inline:2px}
+ #app .weekly-diary-week-summary{flex-wrap:wrap}
+ #app .weekly-diary-day-actions{min-width:0}
+}
+@media screen and (max-width:760px){
+ .bar .wrap{gap:4px;min-height:0}
+ .bar nav{height:46px}
+ .bar .tools button{padding-inline:6px}
+}
+@media screen and (max-width:640px){
+ .bar #menuButton{display:inline-flex;font-size:22px;min-width:44px;padding:6px}
+ .bar #menuButton i{font-size:24px}
+ .bar .brand img,.bar .tools [data-action=install],.bar .tools [data-action=access]{display:none}
+ .bar .brand{font-size:18px}
+ .bar .tools{gap:0}
+ .bar nav{gap:0}
+ .bar nav button{white-space:nowrap}
+ .bar .wrap{width:97%}
+ #modal:has(.side-menu){position:fixed;inset:0 auto 0 0;margin:0;width:min(336px,89vw);height:100dvh;max-height:100dvh;border-radius:0 18px 18px 0}
+ #modal:has(.side-menu) .inside{padding:14px 12px max(24px,env(safe-area-inset-bottom))}
+ #modal .side-menu{display:grid;gap:3px}
+ #modal .side-menu .account-card{margin:0 0 8px}
+ #modal .side-menu hr{margin:8px}
+ #modal .side-menu button,#modal .side-menu a{display:flex;gap:14px;justify-content:flex-start;align-items:center;border:0;text-decoration:none;min-height:46px;padding:10px 14px;color:var(--rail-ink);font-size:15px}
+ #modal .side-menu button i{font-size:19px;color:var(--rail-teal)}
+ #modal .side-menu a{font-size:14px;color:var(--rail-slate)}
+ #modal .side-menu [aria-current]{color:var(--rail-teal);background:var(--rail-mint)}
+ #modal .side-menu .account-card{overflow-wrap:anywhere;min-width:0}
+ #modal .sync-directions button{font-size:13px;padding:10px 5px}
+ #app .weekly-diary-workspace{--diary-anchor-offset:12px}
+ #app .weekly-diary-week-index{position:static;overflow:visible;max-height:none}
+ #app .weekly-diary-week-index>a{min-height:44px;align-content:center}
+ #app .weekly-diary-scroll-actions,.journal-float{
+   position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+   z-index:12;padding:6px;border:1px solid #c6d7df;border-radius:18px;box-shadow:0 5px 22px #132c4730;background:white;
+   display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:5px;width:min(410px,94vw);zoom:calc(1 / var(--app-scale))}
+ #app .weekly-diary-scroll-actions :is(.report-downloads,[data-action=print]){display:none}
+ #app .weekly-diary-scroll-actions button,.journal-float button{
+   display:flex;justify-content:center;align-items:center;gap:6px;min-height:46px;border:0;border-radius:12px;background:#f1f5f8;
+   padding:6px 4px;font-weight:600;font-size:13px;line-height:1.2;color:var(--rail-ink);cursor:pointer}
+ #app .weekly-diary-scroll-actions [data-diary-save-secondary],.journal-float button{background:var(--rail-teal);color:white}
+ #app .weekly-diary-scroll-actions small{font-size:12px;text-align:center;max-height:4em;overflow:auto}
+ .journal-float{grid-template-columns:1fr;max-width:170px}
+ .site-links{padding-bottom:140px}
+ html{scroll-padding-bottom:124px}
+ #notice:not(:empty){bottom:118px;z-index:13}
+ .enlarged .bar .brand{font-size:16px}
+ .enlarged .bar .tools [data-action=backup] span{display:none}
+ .enlarged .bar .tools [data-action=profile]{display:none}
+ .enlarged .bar nav button{white-space:normal;font-size:12px;gap:4px;padding:4px}
+ .enlarged #modal .sync-directions,.enlarged #modal .export-picker .report-downloads{grid-template-columns:1fr}
+ .enlarged #modal .profile-tools button{white-space:normal}
+}
+@media screen and (max-width:380px){
+ .enlarged .bar .tools #activeProfile{display:none}
+ #app .weekly-diary-scroll-actions button{font-size:12px;gap:4px}
 }

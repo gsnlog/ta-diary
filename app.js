@@ -9,7 +9,7 @@ import {privateTrains} from './model.js';
 import {trainEditor} from './private-trains.js';
 
 const $=s=>document.querySelector(s);
-const app=$('#app'), modal=$('#modal');
+const app=$('#app'), modal=$('#modal'), narrow=matchMedia('(max-width:640px)');
 import {baseKey,prefix,draftPrefix,account,isCurrent,watchAccount,profileId,profileName,localProfiles,createProfile,switchProfile} from './accounts.js';
 const key=prefix+'records', draftKey=prefix+'draft';
 let book,original,editor,progressElement,trains=[],timetables,installEvent,timer,ready=false;
@@ -30,9 +30,91 @@ function notify(message) {
 function popup(title,html) {
   modal.innerHTML=`<header><h2 id="dialogTitle">${title}</h2>${button('close','x-lg','','plain','aria-label="Close"')}</header>
     <div class="inside">${html}</div>`;
-  modal.showModal();
+  $('#menuButton').setAttribute('aria-expanded',String(!!modal.querySelector('.side-menu')));
+  if(!modal.open) modal.showModal();
+  else modal.querySelector('header button').focus();
   modal.scrollTop=0;
 }
+modal.addEventListener('close',()=>$('#menuButton').setAttribute('aria-expanded','false'));
+modal.addEventListener('click',event=>{
+  if(event.target===modal&&modal.querySelector('.side-menu')&&event.clientX>modal.getBoundingClientRect().right) modal.close();
+});
+narrow.addEventListener('change',()=>{if(modal.open&&modal.querySelector('.side-menu')) modal.close();});
+const accessKey=baseKey+'accessibility';
+const accessChoices=[
+  ['contrast','Higher contrast','Darker text and stronger outlines'],
+  ['targets','Larger controls','More room to tap buttons and fields'],
+  ['motion','Reduce motion','Skip transitions and smooth scrolling'],
+  ['links','Underline links','Make text links easier to identify']
+];
+let access={};
+try {access=JSON.parse(localStorage.getItem(accessKey))||{};} catch {}
+function applyAccess() {
+  const root=document.documentElement;
+  const scale=Number(access.scale);
+  access.scale=Number.isFinite(scale)&&scale>=50&&scale<=150?scale:100;
+  root.style.setProperty('--app-scale',access.scale/100);
+  for(const [key] of accessChoices) root.classList.toggle('access-'+key,access[key]===true);
+  root.classList.toggle('enlarged',access.scale>100);
+}
+applyAccess();
+function showAccess() {
+  popup('Accessibility',`<div id="accessibility">
+    <div class="scale-head"><label for="uiScale">App scale</label><output for="uiScale" id="scaleValue"></output></div>
+    <div class="scale-controls">
+      <button type="button" id="scaleDown" aria-label="Decrease scale by 5 percent">${icon('dash-lg')}</button>
+      <input type="range" min="50" max="150" step="1" id="uiScale" aria-describedby="scaleHint">
+      <button type="button" id="scaleUp" aria-label="Increase scale by 5 percent">${icon('plus-lg')}</button>
+    </div>
+    <p id="scaleHint">50% to 150%. This panel stays the same size so you can always reset the app.</p>
+    ${accessChoices.map(([key,title,hint])=>`<label class="access-choice"><span>${title}<small>${hint}</small></span>
+      <input type="checkbox" role="switch" name="${key}"></label>`).join('')}
+    <p role="status" id="accessStatus">Changes apply immediately on this device.</p>
+    <div class="saveRow"><button id="resetAccess">Reset defaults</button>${button('close','check2','Done','primary')}</div></div>`);
+  const slider=$('#uiScale');
+  function update(save=true) {
+    applyAccess();
+    slider.value=access.scale;
+    slider.setAttribute('aria-valuetext',access.scale+' percent');
+    $('#scaleValue').textContent=access.scale+'%';
+    $('#scaleDown').disabled=access.scale<=50;
+    $('#scaleUp').disabled=access.scale>=150;
+    for(const [key] of accessChoices) $('#accessibility [name='+key+']').checked=access[key]===true;
+    if(save) try {localStorage.setItem(accessKey,JSON.stringify(access));}
+    catch {$('#accessStatus').textContent='Storage unavailable. Settings apply for this visit.';}
+  }
+  slider.oninput=()=>{access.scale=slider.valueAsNumber;update();};
+  $('#scaleDown').onclick=()=>{slider.stepDown(5);slider.oninput();};
+  $('#scaleUp').onclick=()=>{slider.stepUp(5);slider.oninput();};
+  $('#accessibility').onchange=event=>{
+    const control=event.target;
+    if(control.type==='checkbox') {access[control.name]=control.checked;update();}
+  };
+  $('#resetAccess').onclick=()=>{access={};update();$('#accessStatus').textContent='Default settings restored.';};
+  update(false);
+}
+function showMenu() {
+  const item=(action,mark,label)=>button(action,mark,label,'',view===action?'aria-current="page"':'');
+  popup('Menu',`<nav class="side-menu" aria-label="Mobile navigation">
+    <div class="account-card"><strong>${e(profileName(book))}</strong><small>${e(account?.email||'This device')}</small></div>
+    ${item('diary','journal-text','Weekly Diary')}${item('ta','receipt','TA Journal')}
+    ${view==='diary'?item('weeks','calendar-week','Go to week'):''}
+    ${item('exports','download','Export reports')}
+    <hr>${item('profiles','people','Manage profiles')}${item('profile','person-badge','Edit TA profile')}
+    ${item('backup','arrow-repeat','Sync &amp; backup')}${item('timetable','clock','Timetables')}
+    ${item('rules','info-circle','TA rules')}${item('access','universal-access','Accessibility')}
+    ${$('.bar [data-action=install]').hidden?'':item('install','download','Install app')}
+    <hr><a href="./about.html">About TA &amp; Diary</a><a href="./privacy.html">Privacy Policy</a><a href="./terms.html">Terms &amp; Conditions</a>
+  </nav>`);
+}
+function showWeeks() {
+  const links=[...document.querySelectorAll('.weekly-diary-week-index>a')];
+  const current=links.findLastIndex(a=>$(a.hash).getBoundingClientRect().top<=innerHeight/2);
+  popup('Go to week',`<div class="week-picker">${links.map((a,i)=>
+    button('jump','',`<b>Week ${i+1}</b><span>${e(a.querySelector('small').textContent)}</span>${icon('arrow-right')}`,'',
+      `data-week="${a.hash}" ${i===current?'aria-current="location"':''}`)).join('')}</div>`);
+}
+let journalObserver;
 function commit(next) {
   if(!isCurrent()||localStorage.getItem(key)!==original) throw Error('Records changed in another window. Reload before saving.');
   const raw=JSON.stringify(next);
@@ -61,6 +143,7 @@ function showView(next,date) {
   const ta=view==='ta';
   $('#weekly').hidden=ta;
   $('#journal').hidden=!ta;
+  journalObserver?.disconnect();
   if(ta) {
     const data=report(book,month);
     $('#journal').innerHTML=`<section class="weekly-diary-panel weekly-diary-overview">
@@ -74,7 +157,15 @@ function showView(next,date) {
         <div class="weekly-diary-actions">
           ${downloads('ta')}
         </div>
-      </div></section>${journal(data)}`;
+      </div></section>${journal(data)}
+      <div class="journal-float" hidden>${button('exports','download','Export','','aria-haspopup="dialog"')}</div>`;
+    if('IntersectionObserver' in window) {
+      const floating=$('.journal-float');
+      journalObserver=new IntersectionObserver(([entry])=>{
+        floating.hidden=entry.isIntersecting||entry.boundingClientRect.bottom>0;
+      });
+      journalObserver.observe($('#journal .weekly-diary-actions'));
+    }
   } else $('#journal').replaceChildren();
   updateRailway();
   document.querySelectorAll('.bar nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.action===view?'page':'false'));
@@ -88,24 +179,7 @@ function updateRailway() {
     if(!kicker) continue;
     kicker.textContent=name+' · '+description;
     $(root+' .weekly-diary-form-mark small').textContent=code;
-    const heading=$(root+' .weekly-diary-heading');
-    if(!heading.querySelector('.rail-line')) heading.querySelector('.weekly-diary-summary').insertAdjacentHTML('beforebegin',railLine());
   }
-}
-function railLine() {
-  const coach=x=>`<g transform="translate(${x},0)"><rect x="0" y="42" width="102" height="24" rx="3"/>
-    <path d="M6 66V47h7v19m76 0V47h7v19M0 60h102M4 42l5-3h83l5 3"/>
-    ${Array.from({length:7},(_,i)=>`<rect x="${18+10*i}" y="48" width="7" height="7" rx="1"/>`).join('')}
-    <circle cx="13" cy="69" r="3"/><circle cx="89" cy="69" r="3"/></g>`;
-  return `<svg class="rail-line" viewBox="0 0 480 90" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
-    <path opacity=".55" d="M0 73h480M0 77h480M23 73V9h4v64M27 15l40 10H27M250 73V9h4v64M254 15l40 10h-40M0 25h480M0 12q130 23 252 0 119 23 228 0"/>
-    <g fill="var(--rail-ink)">${coach(12)}${coach(118)}${coach(224)}
-    <path d="M331 66V43l7-4h82l13 16v11zM335 39h50l-21-13h-12l21 13M391 39h19l5-5h-29z"/>
-    <path d="M417 44h-11v10h19zM338 45h9v21h-9zM353 46h43v8h-43zM357 50h35M331 59h100"/>
-    ${[343,353,363,400,410,420].map(x=>`<circle cx="${x}" cy="69" r="3"/>`).join('')}</g>
-    <path d="M114 61h4m102 0h4m102 0h5M465 73V36m-4 0h8v13h-8z"/>
-    <circle cx="465" cy="40" r="2" fill="#ffc164" stroke="none"/><path d="M433 59h8" stroke="#ffc164" stroke-width="3"/>
-  </svg>`;
 }
 function loadMonth(value) {
   if(!safeDate(value)) return notify('Choose a valid month.');
@@ -291,6 +365,18 @@ function showProgress(element) {
 async function act(b) {
   const {action,date}=b.dataset;
   if(action==='close') return modal.close();
+  if(action==='menu'&&narrow.matches) return showMenu();
+  if(b.closest?.('.side-menu,.export-picker')) modal.close();
+  if(action==='access') return showAccess();
+  if(action==='weeks') return showWeeks();
+  if(action==='jump') {
+    const heading=$(b.dataset.week);
+    modal.close();
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    heading.closest('.weekly-diary-week').scrollIntoView({block:'start'});
+    return;
+  }
   if(action==='profile') return showProfile();
   if(action==='rules') return popup('TA rules',`<p>Ordinary and Enhanced use elapsed time from the first departure to the final arrival, including stops.</p>
     <table><tr><th>Elapsed time</th><th>Rate days</th></tr><tr><td>Up to 6 hours</td><td>0.30</td></tr><tr><td>Over 6 to 12 hours</td><td>0.70</td></tr><tr><td>Over 12 hours</td><td>1.00</td></tr></table>
@@ -317,6 +403,7 @@ async function act(b) {
     return notify('Select Save diary to keep your changes before continuing.');
   }
   if(action==='profiles') return showProfiles();
+  if(action==='exports') return popup('Export reports',`<div class="export-picker"><p>${e(profileName(book))} · ${monthTitle(month)}</p>${downloads(view)}</div>`);
   if(action==='createProfile') return showProfile(true);
   if(action==='switchProfile') {switchProfile(b.dataset.id);return reopen();}
   if(action==='backup'||action==='eraseProfile') return backup({popup,modal,timetables,notify:reopen,book,commit,prefix,e,erase:action==='eraseProfile'});

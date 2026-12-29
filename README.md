@@ -11,8 +11,14 @@ An installable G.54 weekly diary and monthly Travelling Allowance journal. GitHu
 - Open the **Profiles** button (two people) or choose **Profile → Manage profiles** in Weekly Diary. Select **New profile**, enter a profile name or employee name and choose **Create profile**. A profile name labels the diary in the app. Reports use the employee name.
 - Save diary changes before switching. Select a profile, then choose **Edit active profile** to change names, employee details or railway. Each profile has its own diary, TA journal, drafts, private trains and sync history. You can create, switch and edit profiles offline, including under a connected account. Anyone with access to this browser can read local records.
 - Existing records and the original Drive backup remain under **Original profile**. When connecting a device diary, verify the Google email and choose whether to move it. If the original backup belongs to someone else, choose **Move local diary as a new profile instead**. A move takes effect on confirmation. Drafts stay on the device.
-- Use **Sync → Sync Google Drive** for the active profile. On another device choose **Sync → Browse Drive profiles**, sign in, select the matching profile, review and confirm. The short ID distinguishes profiles with similar names. Repeat for each profile you want offline. **Switch account** opens a local copy for a different Google account. **Sign out** returns to device-only profiles.
+- Use **Sync → Device to Drive** for the active profile. On another device choose **Sync → Browse Drive profiles**, sign in, select the matching profile, review and confirm. The short ID distinguishes profiles with similar names. Repeat for each profile you want offline. **Switch account** opens a local copy for a different Google account. **Sign out** returns to device-only profiles.
 - **Delete active profile** removes the selected profile from this browser. To remove its Drive copy too, first use **Sync → Delete personal data → Delete Drive backup**. Each action requires typing DELETE. Remove other device and file copies separately. Deleting the last connected profile on this device returns you to local diaries.
+
+## Accessibility and phone controls
+
+Open **Accessibility settings** in the toolbar or **Menu → Accessibility** on a narrow screen. Adjust scale from 50% to 150%, switch on higher contrast or larger controls, reduce motion, or underline links. **Reset defaults** returns to 100%. Settings stay in this browser across profiles and work offline. Printed reports keep their original size.
+
+At 640 CSS pixels wide or less, the top menu opens a side panel. Once the main actions scroll above the screen, the floating **Weeks**, **Save diary** and **Export** buttons appear. The week picker includes every week that overlaps the month. TA Journal offers a floating Export button when its regular exports scroll away.
 
 ## Publish the app
 
@@ -80,15 +86,19 @@ Records are stored in localStorage, subject to browser quotas. Clearing site dat
 
 ## Google Drive sync
 
-The hosted app at [gsnlog.github.io/ta-diary](https://gsnlog.github.io/ta-diary/) already has a Google Web client ID. Choose **Sync → Connect Google Drive → Sign in with Google**. Review your records and choose **Confirm sync**. Repeat on your other device with the same Google account. During Google OAuth testing, the project owner must add each permitted account to the test users list.
+The [hosted app](https://gsnlog.github.io/ta-diary/) already has a Google Web client ID. Open **Sync**, choose a direction and sign in. Check the email, profile, additions, changes and removals before confirming. **Cancel** leaves the copies unchanged.
 
-**Drive sync covers all months.** Each saved date on the device you sync from adds or replaces the whole day on Drive, even if the Drive copy is newer. Empty and cleared local dates are restored from Drive. Review **Replace on Drive** before confirming, especially when switching devices. A device with older entries can overwrite newer work. Save a backup first if you need to keep both versions. Profiles and private trains still use revision history and conflict review. File imports keep their existing merge rules.
+- **Device to Drive** uploads the saved profile, all months and private trains. This replaces the matching Drive backup. On the first upload the local profile becomes available under your Google account. If another profile already occupies its place, the app creates a separate backup.
+- **Drive to device** replaces the selected account profile on this device. The backup in Drive stays unchanged. Use **Browse Drive profiles** to download a different profile.
+- **Merge both copies** keeps each whole saved device date, even over newer Drive dates. It restores missing or cleared dates from Drive and offers conflict review for TA details and private trains.
 
-### For owners hosting their own copy
+One-way sync removes any records present only at the destination. Save a file backup first if those records matter. Unsaved drafts stay local. No sync runs in the background.
+
+### Set up Drive on another host
 
 1. In a Google Cloud project, enable the Drive API. Configure the OAuth consent screen and permitted users. Create a **Web application** OAuth client. Register the exact HTTPS origin, for example `https://yourname.github.io` without the repository path. For a local test also register `http://127.0.0.1:8134`.
 2. Add the Drive app data scope `https://www.googleapis.com/auth/drive.appdata` and your test accounts. Replace `googleClientId` in `config.js` with your own public Web client ID ending in `.apps.googleusercontent.com`. Never include a client secret. Leaving the ID empty enables **Sync → Set up Drive on this device** for per-device configuration. Increment the cache version in `sw.js`, publish the changed files and close existing tabs and app windows to allow the update to activate.
-3. Choose **Sync → Connect Google Drive → Sign in with Google**. Use the same Google account on both devices. Sync from the device with the entries you want to keep. Review the date list before confirming. There is no automatic background sync.
+3. Choose **Sync → Device to Drive → Sign in with Google**. Use the same Google account on both devices. Sync from the device with the entries you want to keep. Review the date list before confirming. There is no automatic background sync.
 4. The app uses the [Google Identity token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model) and the [Drive application data folder](https://developers.google.com/workspace/drive/api/guides/appdata). The Drive copy is hidden from the normal Drive file list. The access token is held in memory. **Sign out** forgets that token and leaves local records in place. Access can also be revoked in your Google account. Keep file backups in case a sync fails or simultaneous writes overlap.
 
 ## Maintenance
@@ -96,6 +106,7 @@ The hosted app at [gsnlog.github.io/ta-diary](https://gsnlog.github.io/ta-diary/
 No build or npm install is required to run the published site. Increment `cacheName` in `sw.js` for each app release (CSV-only changes use the generated version) and keep the precache list in sync with static files. Close all app windows after updating and reopen online. Keep the publication URL stable. The source workspace also contains these checks.
 
 - `node --test tests/model.test.mjs` runs date, allowance, validation and merge tests with Node 24.
+- `node tests/access.mjs` checks responsive navigation, floating actions, scale and offline preferences.
 - `node tests/accounts.mjs` tests profile management, offline isolation, Google account checks and cross-device sync using simulated Drive files.
 - `npm install --no-save --ignore-scripts exceljs@4.4.0 playwright-core@1.59.1` installs test dependencies. Set `CHROME_PATH` to a Chromium executable, then run `node tests/browser.mjs`. The test uses isolated browser profiles, a loopback server and simulated Google endpoints.
 - `python package-release.py` generates the verified site-only ZIP from the source workspace.

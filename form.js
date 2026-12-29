@@ -81,9 +81,11 @@ export function renderForm(diary,e,downloads) {
     <div class="weekly-diary-controls">
       <nav class="weekly-diary-panel weekly-diary-week-index" aria-label="Weeks in this diary">
         <span>Weeks</span>
-        ${diary.weeks.map((week,index)=>`<a href="#week-${e(week.end)}"><strong>${String(index+1).padStart(2,'0')}</strong><small>${e(week.start_display)}–${e(week.end_display)}</small></a>`).join('')}
+        ${diary.weeks.map((week,index)=>`<a href="#week-${e(week.end)}" aria-label="Week ${index+1}, ${e(week.start_display)} to ${e(week.end_display)}"><strong>${String(index+1).padStart(2,'0')}</strong><small>${e(week.start_display)}–${e(week.end_display)}</small></a>`).join('')}
         <div class="weekly-diary-scroll-actions" data-diary-scroll-actions role="group" aria-label="Diary actions" hidden>
+          <button class="phone-action" type="button" data-action="weeks" aria-haspopup="dialog"><i class="bi bi-calendar-week" aria-hidden="true"></i>Weeks</button>
           <button class="btn btn-primary" type="button" data-diary-save-secondary><i class="bi bi-floppy" aria-hidden="true"></i> Save diary</button>
+          <button class="phone-action" type="button" data-action="exports" aria-haspopup="dialog"><i class="bi bi-download" aria-hidden="true"></i>Export</button>
           ${downloads}
           <small data-diary-secondary-status></small>
         </div>
