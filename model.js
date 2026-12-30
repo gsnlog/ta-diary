@@ -128,6 +128,7 @@ export function parseBook(raw) {
     if(r.value===null) continue;
     if(k==='profile') {
       if(!r.value||!Object.keys(fields).every(f=>str(r.value[f]))) throw Error('Invalid profile.');
+      if(r.value.rate!==undefined&&!['ordinary','enhanced'].includes(r.value.rate)) throw Error('Invalid profile rate.');
       if(r.value.alias!==undefined&&!str(r.value.alias,60)) throw Error('Invalid profile name.');
       if(r.value.railway!==undefined&&!has(railways,r.value.railway)) throw Error('Invalid railway header.');
     } else if(k.startsWith('train:')) validateTrain(k,r.value);

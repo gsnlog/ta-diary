@@ -14,7 +14,11 @@ import {baseKey,prefix,draftPrefix,account,isCurrent,watchAccount,profileId,prof
 const key=prefix+'records', draftKey=prefix+'draft';
 let book,original,editor,progressElement,trains=[],timetables,installEvent,timer,ready=false;
 const params=new URLSearchParams(location.search);
-let view=params.get('view')==='ta'?'ta':'diary';
+function currentView() {
+  const page=new URL(location.href).searchParams.get('view');
+  return ['ta','timetable'].includes(page)?page:'diary';
+}
+let view=currentView();
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon=name=>`<i class="bi bi-${name}" aria-hidden="true"></i>`;
 const button=(a,i,label='',cls='',attrs='')=>`<button type="button" class="${cls}" data-action="${a}" ${attrs}>${i?icon(i):''}${label}</button>`;
@@ -99,7 +103,7 @@ function showMenu() {
     <div class="account-card"><strong>${e(profileName(book))}</strong><small>${e(account?.email||'This device')}</small></div>
     ${item('diary','journal-text','Weekly Diary')}${item('ta','receipt','TA Journal')}
     ${view==='diary'?item('weeks','calendar-week','Go to week'):''}
-    ${item('exports','download','Export reports')}
+    ${view==='timetable'?'':item('exports','download','Export reports')}
     <hr>${item('profiles','people','Manage profiles')}${item('profile','person-badge','Edit TA profile')}
     ${item('backup','arrow-repeat','Sync &amp; backup')}${item('timetable','clock','Timetables')}
     ${item('rules','info-circle','TA rules')}${item('access','universal-access','Accessibility')}
@@ -138,10 +142,29 @@ function downloads(current) {
     button('print','printer','','btn btn-outline-secondary','title="'+title+'" aria-label="'+title+'"');
 }
 window.DesktopUI={toast:notify,notify,setBusy:()=>{},approve:message=>Promise.resolve(confirm(message))};
+function navigate(next,date) {
+  if(next!==view) {
+    const url=new URL(location.href);
+    url.hash='';
+    url.searchParams.set('view',next);
+    history.pushState(null,'',url);
+    showView(next,date);
+    if(!date) app.focus({preventScroll:true});
+  }
+  if(!date) window.scrollTo(0,0);
+}
+window.addEventListener('popstate',()=>{
+  if(!editor||currentView()===view) return;
+  if(modal.open) modal.close();
+  showView(currentView());
+});
 function showView(next,date) {
   view=next;
   const ta=view==='ta';
-  $('#weekly').hidden=ta;
+  $('#weekly').hidden=view!=='diary';
+  $('#timetable').hidden=view!=='timetable';
+  if(view==='timetable') showTimetable();
+  else $('#timetable').replaceChildren();
   $('#journal').hidden=!ta;
   journalObserver?.disconnect();
   if(ta) {
@@ -173,7 +196,7 @@ function showView(next,date) {
 }
 function updateRailway() {
   const code=railwayCode(profile()),name=railways[code].name;
-  document.title='TA & Diary · '+name;
+  document.title=view==='timetable'?'Train timetables · TA & Diary':'TA & Diary · '+name;
   for(const [root,description] of [['#weekly','Operations record'],['#journal','Travelling allowance']]) {
     const kicker=$(root+' .weekly-diary-kicker');
     if(!kicker) continue;
@@ -213,10 +236,20 @@ function journal(data) {
   const p=profile();
   return `<section class="card journal"><header class="sectionHead"><div><div class="kicker">Monthly claim</div>
     <h2>${monthTitle(month)}</h2></div>${button('profile','person-badge',e(p.name||'Set up profile'))}</header>
-    ${data.claims.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Movement &amp; purpose</th><th>Ordinary</th><th>Enhanced</th><th></th></tr></thead><tbody>
-    ${data.claims.map(d=>`<tr><td>${short(d.date)}</td><td>${d.legs.map(l=>`<b>${e(vehicleName(l))}</b> ${e(l.from)} ${l.left} → ${e(l.to)} ${l.arrived}<br>`).join('')}${e(d.text)}</td>
-      <td>${d.ordinary?decimal(d.ordinary):'–'}</td><td>${d.enhanced?decimal(d.enhanced):'–'}</td><td>${button('edit','pencil','','plain',`data-date="${d.date}" aria-label="Edit ${d.date}"`)}</td></tr>`).join('')}
-      <tr><th colspan="2">Total days</th><th>${decimal(data.ordinary)}</th><th>${decimal(data.enhanced)}</th><th></th></tr></tbody></table></div>`:
+    ${data.claims.length?`<div class="claim-hint">${icon('arrow-left-right')} Scroll sideways for rates and actions</div>
+      <div class="scroll claim-scroll" role="region" aria-label="Monthly TA claims" tabindex="0">
+        <table aria-label="TA journal for ${monthTitle(month)}">
+          <thead><tr><th scope="col">Date</th><th scope="col">Movement &amp; purpose</th><th scope="col">Ordinary</th><th scope="col">Enhanced</th><th scope="col">Edit</th></tr></thead>
+          <tbody>${data.claims.map(d=>`<tr>
+            <th scope="row"><time datetime="${d.date}">${short(d.date)}</time></th>
+            <td>${d.legs.map(l=>`<div class="claim-leg"><b>${e(vehicleName(l))}</b>
+              <span>${e(l.from)} <time>${l.left}</time></span><span>→</span><span>${e(l.to)} <time>${l.arrived}</time></span></div>`).join('')}${d.text?`<div class="claim-purpose">${e(d.text)}</div>`:''}</td>
+            <td>${d.ordinary?decimal(d.ordinary):'–'}</td><td>${d.enhanced?decimal(d.enhanced):'–'}</td>
+            <td>${button('edit','pencil','','plain',`data-date="${d.date}" aria-label="Edit ${d.date}"`)}</td>
+          </tr>`).join('')}</tbody>
+          <tfoot><tr><th scope="row">Total</th><td>Days</td><td>${decimal(data.ordinary)}</td><td>${decimal(data.enhanced)}</td><td></td></tr></tfoot>
+        </table>
+      </div>`:
       `<div class="empty">${icon('receipt')}<h2>No claims for ${monthTitle(month)}</h2><p>Save travel or rate days in Weekly Diary to build this journal.</p>${button('diary','journal-text','Open diary','primary')}</div>`}</section>`;
 }
 function timetableChanged(state) {
@@ -229,16 +262,20 @@ function timetableChanged(state) {
   $('#trainChecked').textContent=state.checked?'Last checked '+new Date(state.checked).toLocaleString():'';
   if(changed) $('#search').dispatchEvent(new Event('input'));
 }
-async function showTimetable(query='') {
-  await timetables.ready;
-  popup('Train timetables',`<section class="train-sync">
-    <div><strong id="trainCount"></strong><span id="trainStatus" role="status"></span><small id="trainChecked"></small></div>
-    <button type="button" class="primary" id="trainSync">${icon('arrow-repeat')} Sync now</button></section>
-    <label>Train or station<input id="search" type="search" placeholder="Number, name or station code"></label>
-    <div class="route-tools"><button type="button" id="newTrain">${icon('plus-lg')} Add train</button>
-      <a href="./timetable.csv" download>Public schedules (CSV)</a></div><div id="routes"></div>`);
+function showTimetable(query='') {
+  $('#timetable').innerHTML=`<header class="schedule-head">
+    <div><h1>Train timetables</h1><span id="trainCount"></span></div>
+    <div class="route-tools"><a href="./timetable.csv" download>${icon('download')} Public schedules (CSV)</a>
+      <button type="button" id="newTrain">${icon('plus-lg')} Add train</button></div>
+    </header>
+    <div class="train-sync">
+      <label for="search">Train or station<input id="search" type="search" placeholder="Number, name or station code"></label>
+      <div><span id="trainStatus" role="status"></span><small id="trainChecked"></small></div>
+      <button type="button" id="trainSync">${icon('arrow-repeat')} Sync now</button>
+    </div>
+    <div id="routes"></div>`;
   $('#search').value=query;
-  $('#modal [download]').onclick=event=>{
+  $('#timetable [download]').onclick=event=>{
     const csv=timetables.state.csv;
     if(!csv) return;
     event.preventDefault();
@@ -248,12 +285,14 @@ async function showTimetable(query='') {
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   };
-  const editTrain=train=>trainEditor({popup,e,train,back:()=>showTimetable(query),save:value=>{
+  const editTrain=train=>trainEditor({popup,e,train,back:()=>modal.close(),save:value=>{
     const key='train:'+value.number;
     if(!train&&saved(key)) throw Error('This private train already exists. Edit it in Timetables.');
     if(!train&&trains.some(t=>t.number===value.number)) throw Error('This number is already in the public timetable.');
     commit(edit(book,key,value));
+    modal.close();
     showTimetable(value.number);
+    $('#routes summary')?.focus();
   }});
   $('#newTrain').onclick=()=>editTrain();
   $('#routes').onclick=event=>{
@@ -263,7 +302,8 @@ async function showTimetable(query='') {
     if(btn.name==='edit') editTrain(saved(key));
     else if(confirm('Delete private train '+btn.dataset.private+'? Saved diary movements will stay unchanged.')) {
       commit(edit(book,key,null));
-      showTimetable();
+      showTimetable($('#search').value);
+      $('#search').focus();
     }
   };
   const filter=()=>{
@@ -279,8 +319,8 @@ async function showTimetable(query='') {
       <p>${t.distance_km} km · ${e(t.travel_time)} h · Checked ${fmt(t.checked_on)}<br>
       ${t.source_url?`<a href="${e(t.source_url)}" target="_blank" rel="noopener noreferrer">Schedule</a>`:''}
       ${t.status_url?`<a class="ms-2" href="${e(t.status_url)}" target="_blank" rel="noopener noreferrer">Running status</a>`:''}</p>`}
-      <table><thead><tr><th>Station</th><th>Arrives</th><th>Leaves</th><th>Day</th>${saved('train:'+t.number)?'':'<th>km</th>'}</tr></thead>
-      <tbody>${t.route.map(s=>`<tr><td><b>${e(s.code)}</b><br>${e(s.name)}</td><td>${s.arrival||'–'}</td><td>${s.departure||'–'}</td><td>${s.arrival_day}${s.departure_day!==s.arrival_day?'→'+s.departure_day:''}</td>${saved('train:'+t.number)?'':'<td>'+e(s.distance_km)+'</td>'}</tr>`).join('')}</tbody></table></details>`).join('')||'<p>No matching trains.</p>';
+      <div class="scroll"><table><thead><tr><th>Station</th><th>Arrives</th><th>Leaves</th><th>Day</th>${saved('train:'+t.number)?'':'<th>km</th>'}</tr></thead>
+      <tbody>${t.route.map(s=>`<tr><td><b>${e(s.code)}</b><br>${e(s.name)}</td><td>${s.arrival||'–'}</td><td>${s.departure||'–'}</td><td>${s.arrival_day}${s.departure_day!==s.arrival_day?'→'+s.departure_day:''}</td>${saved('train:'+t.number)?'':'<td>'+e(s.distance_km)+'</td>'}</tr>`).join('')}</tbody></table></div></details>`).join('')||'<p>No matching trains.</p>';
   };
   filter();
   $('#search').oninput=filter;
@@ -341,8 +381,16 @@ function showProfile(creating=false) {
     <select id="taProfile-railway" name="railway" class="form-select">
       ${Object.entries(railways).map(([key,r])=>`<option value="${key}" ${key===railwayCode(current)?'selected':''}>${r.name}</option>`).join('')}
     </select></div>`;
+  const rate=creating?'ordinary':editor.rate();
+  const rates=`<div class="profile-field-row"><label for="taProfile-rate">Rates</label>
+    <select id="taProfile-rate" name="rate" class="form-select" aria-describedby="rateHint">
+      <option value="ordinary" ${rate==='ordinary'?'selected':''}>Ordinary</option>
+      <option value="enhanced" ${rate==='enhanced'?'selected':''}>Enhanced</option>
+    </select>
+    <div id="rateHint" class="form-text">${creating?'Applies to new entries in this profile.':
+      'Changing rates moves this month’s points, including manual values. Review and save the diary to keep the change.'}</div></div>`;
   const group=(title,mark,ids)=>`<fieldset><legend>${icon(mark)}${title}</legend>
-    <div class="profile-fields">${ids.map(id=>id==='railway'?railway:field(id)).join('')}</div></fieldset>`;
+    <div class="profile-fields">${ids.map(id=>id==='railway'?railway:id==='rate'?rates:field(id)).join('')}</div></fieldset>`;
   popup(creating?'New profile':'Edit TA profile',`
     <div class="profile-intro"><div><strong>${e(account?.email||'This device')}</strong>
       <span>${creating?'Enter a profile or employee name to start a new diary.':'These details apply to every month in this profile.'}</span></div>
@@ -350,14 +398,14 @@ function showProfile(creating=false) {
     <form id="profile" data-new="${creating}">
       ${group('Employee','person-badge',['alias','name','designation','pay','pf','staff'])}
       ${group('Posting','geo-alt',['hq','unit','division','branch'])}
-      ${group('Report settings','file-earmark-text',['railway','submitted','footer'])}
+      ${group('Report settings','file-earmark-text',['railway','rate','submitted','footer'])}
       <div class="saveRow">${button('close','','Cancel','plain')}<button class="primary">${icon('check2')}${creating?'Create profile':'Save TA details'}</button></div></form>`);
 }
 function showProgress(element) {
   progressElement=element;
-  popup('Daily Progress · '+fmt(element.dataset.day),`<form id="daily">
+  popup('Progress/Remark · '+fmt(element.dataset.day),`<form id="daily">
     <label>Work done<textarea rows="6" maxlength="600" name="progress">${e(element.querySelector('[name=progress]').value)}</textarea></label>
-    <p>Use this text as the default diary remark. A separate diary edit takes priority. Select Save diary to keep the changes.</p>
+    <p>This also updates the diary remark for this date. Select Save diary to keep your changes.</p>
     <label>Reports submitted (optional)<input name="reports" maxlength="120" placeholder="Report number or description" value="${e(element.querySelector('[name=reports]').value)}"></label>
     <div class="form-text">Appears in the last column of the Weekly Diary.</div>
     <div class="saveRow">${button('close','','Cancel','plain')}<button class="primary">Apply progress</button></div></form>`);
@@ -382,7 +430,7 @@ async function act(b) {
     <table><tr><th>Elapsed time</th><th>Rate days</th></tr><tr><td>Up to 6 hours</td><td>0.30</td></tr><tr><td>Over 6 to 12 hours</td><td>0.70</td></tr><tr><td>Over 12 hours</td><td>1.00</td></tr></table>
     <p>Choose manual ordinary or enhanced days to override the calculation. Only one rate applies per date. Rest, NH, leave and HQ receive zero TA.</p>
     <p>For multi-day travel, the automatic rate is assigned to the departure date. Add manual rates on subsequent dates if required. Check your entitlement before submitting.</p>`);
-  if(action==='timetable') return showTimetable();
+  if(action==='timetable'||action==='diary') return navigate(action);
   if(action==='install') {
     if(installEvent) {
       await installEvent.prompt();
@@ -418,14 +466,15 @@ async function act(b) {
     finally {b.disabled=false;b.removeAttribute('aria-busy');}
     return;
   }
-  if(['ta','diary','edit'].includes(action)) {
-    showView(action==='ta'?'ta':'diary',date);
-    if(!date) window.scrollTo(0,0);
-  }
+  if(action==='ta'||action==='edit') navigate(action==='ta'?'ta':'diary',date);
 }
 document.addEventListener('click',ev=>{
   const link=ev.target.closest('[data-weekly-diary] a[href]');
-  if(link&&['#profile','#timetable'].includes(link.getAttribute('href'))) {
+  if(link?.dataset.action==='timetable') {
+    if(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey) return;
+    ev.preventDefault();
+  }
+  if(link?.getAttribute('href')==='#profile') {
     ev.preventDefault();
     act({dataset:{action:link.hash.slice(1)}}).catch(err=>notify(err.message));
     return;
@@ -461,7 +510,14 @@ document.addEventListener('submit',ev=>{
       }
       commit(edit(book,'profile',p));
       refreshProfiles();
+      const changingRate=p.rate!==editor.rate();
       editor.profile(p);
+      if(changingRate&&editor.dirty()) {
+        modal.close();
+        navigate('diary');
+        notify('Profile saved. Review the points and select Save diary.');
+        return;
+      }
       if(view==='ta') showView('ta');
       else updateRailway();
       modal.close();notify('TA details saved');
@@ -514,11 +570,13 @@ async function start() {
     }
     app.innerHTML=`<div id="weekly">${renderForm(context(book,month),e,downloads('diary'))}</div>
       <div class="weekly-diary-page" id="journal" hidden></div>
+      <section id="timetable" aria-label="Train timetables" hidden></section>
       <footer>${icon('device-ssd')} Saved on this device · <span id="offline">Local storage</span></footer>`;
     refreshProfiles();
     watchAccount(()=>editor?.stop());
     editor=mountDiary(context(book,month),request,findTrain);
     editor.refreshReadiness();
+    timetables=startTimetables(timetableChanged);
     showView(view);
     const backupStatus=sessionStorage.getItem(baseKey+'backupStatus');
     if(backupStatus) {sessionStorage.removeItem(baseKey+'backupStatus');notify(backupStatus);}
@@ -531,6 +589,5 @@ async function start() {
       ready=true;$('#offline').textContent='Available offline';
     }).catch(()=>notify('Offline setup failed. Reopen online to retry.'));
   }
-  timetables=startTimetables(timetableChanged);
 }
 start();

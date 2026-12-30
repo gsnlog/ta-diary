@@ -81,8 +81,7 @@ export function mountDiary(diary, request, findTrain) {
   let editRevision = 0;
 
   const ratedDays=diary.weeks.flatMap(w=>w.days).filter(d=>d.in_claim_month&&(d.ordinary_days||d.enhanced_days));
-  const rateKey=draftPrefix+'rate:'+diary.month;
-  let rateDisplay = ratedDays[0]?.rate_type || 'ordinary';
+  let rateDisplay = diary.claim.rate || ratedDays[0]?.rate_type || 'ordinary';
   const draftKey = draftPrefix+diary.month;
   const previousKey = `weeklyDiaryDraft:v1:${root.dataset.viewerId}:${diary.operator.id}:${diary.month}`;
   if(draftPrefix.endsWith(':local:')&&previousKey!==draftKey&&localStorage.getItem(previousKey)&&!localStorage.getItem(draftKey)) {
@@ -103,14 +102,9 @@ export function mountDiary(diary, request, findTrain) {
   const continuationRows = new Map();
   let movementId = 0;
   let journeyGroups = '';
-  try {
-    const stored = sessionStorage.getItem(rateKey);
-    if (!ratedDays.length && ['enhanced', 'ordinary'].includes(stored)) rateDisplay = stored;
-  } catch (_) { /* Display selection still works when storage is unavailable. */ }
 
   function applyRateDisplay() {
     root.dataset.rateDisplay = rateDisplay;
-    root.querySelectorAll('[data-rate-display-option]').forEach(option => { option.checked = option.value === rateDisplay; });
     root.querySelectorAll('[data-rate-field]').forEach(field => { field.hidden = field.dataset.rateField !== (field.closest('[data-day]')?.dataset.rate || rateDisplay); });
   }
 
@@ -361,15 +355,8 @@ export function mountDiary(diary, request, findTrain) {
     });
   }
 
-  function originalProgress(day) {
-    const saved = daysByDate.get(day.dataset.day);
-    return saved?.progress_text ?? [saved?.work_done, saved?.remarks].filter(Boolean).join('\n');
-  }
-
   function remarkValue(day) {
-    const field = day.querySelector('[name="journey_purpose"]');
-    const value = field?.value.trim() || '';
-    return field?.dataset.remarkMode === 'progress' && value === (field._originalProgress || '').trim() ? '' : value;
+    return day.querySelector('[data-day-remark]').value.trim();
   }
 
   function syncRemarks(day) {
@@ -378,14 +365,6 @@ export function mountDiary(diary, request, findTrain) {
     const group = day.closest('[data-journey-group]');
     const editor = purpose.closest('[data-remark-editor]');
     if (editor) {
-      const mode = group ? 'journey' : 'progress';
-      const entered = remarkValue(day);
-      const progress = originalProgress(day);
-      if (purpose.dataset.remarkMode !== mode) {
-        purpose.value = entered || (group ? '' : progress);
-        purpose.dataset.remarkMode = mode;
-      }
-      purpose._originalProgress = progress;
       purpose.rows = group ? 1 : 3;
       const progressHost = day.querySelector('[data-progress-remark-host]');
       if (progressHost) progressHost.hidden = Boolean(group);
@@ -402,17 +381,14 @@ export function mountDiary(diary, request, findTrain) {
       const text = label.querySelector('[data-progress-label]') || label;
       text.textContent = group ? `Remark for ${day.dataset.day}` : progressStatus?.textContent.trim() || 'Progress';
     }
-    const progressHelp = day.querySelector('[data-progress-help]');
-    if (progressHelp) progressHelp.hidden = Boolean(group);
     const shared = group && [...group.querySelectorAll('[data-day]')]
       .map(remarkValue).find(Boolean);
     const help = day.querySelector('[data-remark-help]');
     if (help) help.textContent = group
       ? shared && !purpose.value.trim() ? `Uses the journey remark: ${shared}`
         : 'Add a remark for this date if needed. At least one remark is required for the whole journey; blank dates share it.'
-      : diary.guest ? 'Enter your diary remark for this date.'
-        : 'Edit the progress to use it as the diary remark. Clear your edit to restore the original progress.';
-    purpose.placeholder = group || diary.guest ? 'Remark' : originalProgress(day) || 'No Daily Progress entry for this date.';
+      : 'This text also appears in Work done under Progress/Remark.';
+    purpose.placeholder = group ? 'Remark' : 'Enter work done or a remark';
     if (help) {
       help.classList.add('visually-hidden');
       if (group) purpose.title = help.textContent;
@@ -501,7 +477,6 @@ export function mountDiary(diary, request, findTrain) {
       updateDayRate(day);
     }
     applyRateDisplay();
-    try { sessionStorage.setItem(rateKey,type); } catch {}
     if (changed) markDirty('Rate changed for this month. Review the points and select Save diary.');
   }
 
@@ -1006,10 +981,6 @@ export function mountDiary(diary, request, findTrain) {
       moveMovement(event.target.closest('[data-leg]'), event.target);
       return;
     }
-    if (event.target.matches('[data-rate-display-option]')) {
-      chooseRate(event.target.value);
-      return;
-    }
     if (event.target.matches('[data-day-type]')) {
       const day = event.target.closest('[data-day]');
       const location = day.querySelector('[name="hq_location"]');
@@ -1080,8 +1051,8 @@ export function mountDiary(diary, request, findTrain) {
   });
 
   root.addEventListener('input', event => {
-    if (event.target.matches('[name="journey_purpose"]')) {
-      clearFieldError(event.target);
+    if (event.target.matches('[data-day-remark]')) {
+      updateProgress(event.target.closest('[data-day]'), event.target.value);
     }
     if (event.target.matches('[data-left], [data-arrived]')) {
       const row = event.target.closest('[data-leg]');
@@ -1131,11 +1102,6 @@ export function mountDiary(diary, request, findTrain) {
       clearFieldError(event.target);
       markDirty();
     }
-  });
-
-  root.addEventListener('focusout', event => {
-    if (event.target.matches('[data-day-remark]') && event.target.dataset.remarkMode === 'progress'
-        && !event.target.value.trim()) event.target.value = event.target._originalProgress || '';
   });
 
   root.addEventListener('compositionstart', () => { composing = true; clearTimeout(draftTimer); clearTimeout(checkTimer); });
@@ -1271,17 +1237,13 @@ export function mountDiary(diary, request, findTrain) {
       element.querySelectorAll('[data-day-field]').forEach(field => {
         if (Object.hasOwn(day, field.name) && typeof day[field.name] === 'string') field.value = day[field.name];
       });
-      if (Object.hasOwn(day, 'day_remark')) {
-        const field = element.querySelector('[name="journey_purpose"]');
-        field.value = day.day_remark || (field.dataset.remarkMode === 'progress' ? originalProgress(element) : '');
-      }
-      updateProgress(element, day.progress || "");
-      element.dataset.rate = day.rate_type==='enhanced'||day.enhanced_days && !day.ordinary_days ? 'enhanced' : 'ordinary';
+      updateProgress(element, day.day_remark || day.progress || '');
+      element.dataset.rate = day.rate_type || (day.enhanced_days && !day.ordinary_days ? 'enhanced' : rateDisplay);
       renderDay(element, day.legs);
       syncDayType(element);
     });
     const restoredRate=draft.days.find(d=>['ordinary','enhanced'].includes(d.rate_type))?.rate_type;
-    if(restoredRate) {
+    if(restoredRate && !diary.claim.rate) {
       rateDisplay=restoredRate;
       for(const day of root.querySelectorAll('[data-day]')) {
         if(!day.querySelector('[data-leg]')&&!rateField(day)?.value) day.dataset.rate=rateDisplay;
@@ -1498,20 +1460,22 @@ export function mountDiary(diary, request, findTrain) {
   function updateProgress(element, text) {
     const day = daysByDate.get(element.dataset.day);
     const field = element.querySelector('[data-day-remark]');
-    const override = remarkValue(element);
+    if (field.value !== text) field.value = text;
+    text = text.trim();
     day.progress_text = text;
     element.querySelector('[name=progress]').value = text;
-    if (!override && !element.closest('[data-journey-group]')) field.value = text;
     element.classList.toggle('is-missing', !text);
     const label = text ? 'Daily Progress' : 'Progress missing';
-    element.querySelector('[data-progress-status]').textContent = label;
+    const status = element.querySelector('[data-progress-status]');
+    status.lastChild.textContent = label;
+    status.querySelector('i').className = text ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-circle-fill';
     element.querySelector('[data-original-progress] p').textContent = text;
-    element.querySelector('[data-remark-label] i').className = text ? 'bi bi-check-circle-fill' : 'bi bi-exclamation-circle-fill';
+    element.querySelector('[data-remark-label] i').className = status.querySelector('i').className;
     syncRemarks(element);
-    const ready = [...root.querySelectorAll('[name=progress]')].filter(f=>f.value);
-    root.querySelector('.weekly-diary-summary dd').firstChild.nodeValue=ready.length;
+    const ready = new Set([...root.querySelectorAll('[name=progress]')].filter(f=>f.value).map(f=>f.closest('[data-day]').dataset.day));
+    root.querySelector('.weekly-diary-summary dd').firstChild.nodeValue=ready.size;
     root.querySelectorAll('.weekly-diary-week-progress').forEach((group,i)=>{
-      const count=diary.weeks[i].days.filter(d=>ready.some(f=>f.closest('[data-day]').dataset.day===d.date)).length;
+      const count=diary.weeks[i].days.filter(d=>ready.has(d.date)).length;
       group.querySelector('strong').textContent=count;
       group.querySelector('progress').value=count;
     });
@@ -1522,10 +1486,16 @@ export function mountDiary(diary, request, findTrain) {
   return {
     dirty:()=>dirty, collectDays, refreshReadiness,
     stop(){dirty=false;clearTimeout(draftTimer);},
-    profile(value) { diary.claim.headquarters=value.hq; refreshReadiness(); },
+    rate:()=>rateDisplay,
+    profile(value) {
+      diary.claim.headquarters=value.hq;
+      diary.claim.rate=value.rate;
+      if(value.rate!==rateDisplay) chooseRate(value.rate);
+      refreshReadiness();
+    },
     progress(element, text) {
       updateProgress(element,text);
-      markDirty('Daily Progress updated. Select Save diary to keep your edits.');
+      markDirty('Progress/Remark updated. Select Save diary to keep your edits.');
     },
     clear(element) {
       updateProgress(element,'');

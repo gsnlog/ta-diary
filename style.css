@@ -57,7 +57,6 @@ main.wrap{margin-top:20px}
 .profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 20px}
 .profile-field-row{display:grid;align-content:start;gap:5px;min-width:0}
 .profile-field-row .form-text{margin:0;color:var(--rail-slate);font-size:12px;line-height:1.35}
-.profile-field-row:has(#taProfile-footer){grid-column:1/-1}
 .profile-intro{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .profile-intro div{display:grid;gap:2px;overflow-wrap:anywhere}
 .profile-intro span{font-size:13px;color:var(--rail-slate)}
@@ -100,10 +99,38 @@ dialog header{background:white;position:sticky;top:0;justify-content:space-betwe
 details,.backupBlock{border-top:1px solid var(--line);padding:14px 0}
 details:first-child{margin-top:12px}
 summary{cursor:pointer;font-weight:600}
+#timetable{max-width:1080px;margin:auto;background:white;border:1px solid var(--rail-line);border-radius:16px;padding:clamp(14px,3%,32px);color:var(--rail-ink)}
+.schedule-head{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.schedule-head h1{font:650 28px/1.2 Bahnschrift,"Segoe UI",sans-serif;letter-spacing:-.5px;margin:0 0 4px}
+#trainCount{color:var(--rail-slate)}
+#timetable button{display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:9px 14px;border-radius:9px;background:white;border:1px solid var(--rail-line);color:var(--rail-teal);font-weight:600;min-height:42px}
+#timetable #newTrain{background:var(--rail-teal);color:white;padding-inline:16px;font-size:14px}
+#timetable a{color:var(--rail-teal);text-underline-offset:3px}
+#timetable .schedule-head .route-tools{gap:10px 20px;padding:0}
+#timetable .train-sync{flex-wrap:wrap;background:#f2f7fa;gap:14px;padding:16px;align-items:end}
+#timetable .train-sync>div{align-self:center;margin-top:14px}
+#timetable label{display:grid;gap:6px;flex:1 1 300px;min-width:0;font-size:13px;font-weight:600}
+#search{width:100%;min-width:0;border-radius:8px;background:white;padding:9px 12px;border:1px solid #b9cad7;color:var(--rail-ink);font-size:16px;font-weight:400}
+#timetable :focus-visible{outline:3px solid var(--rail-teal);outline-offset:2px}
+#timetable button:hover,#routes summary:hover{background:var(--rail-mint)}
+#routes summary{padding:13px 10px;border-radius:8px;font-size:15px}
+#routes details{padding:3px 0}
+#routes details[open] summary{background:var(--rail-mint);color:var(--rail-teal)}
+#routes details>p{margin:12px 6px}
+#routes .scroll{margin-bottom:12px;font-variant-numeric:tabular-nums}
+@container workspace (max-width:680px){
+ #timetable .train-sync{gap:10px;padding:10px}
+ #timetable .train-sync label{flex-basis:100%}
+ #timetable .train-sync>div{margin:0;flex:1 1 135px}
+ #timetable .schedule-head .route-tools{width:100%;font-size:13px;gap:8px}
+ #timetable .schedule-head h1{font-size:23px}
+ #timetable #newTrain{padding-inline:10px}
+ #timetable summary{font-size:14px;padding-inline:4px}
+}
 #routes summary small{display:block;margin-top:4px;color:var(--muted);font-weight:400}
 .train-sync{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--tint);border-radius:10px;padding:12px;margin-bottom:14px}
 .train-sync span,.train-sync small{display:block;font-size:12px;color:var(--muted)}
-#modal #trainSync{white-space:nowrap;padding:7px 10px;font-size:13px}
+#timetable #trainSync{white-space:nowrap;padding:7px 10px;font-size:13px}
 #trainSync:disabled{opacity:.65;cursor:wait}
 #routes :is(th,td){padding:7px 4px;font-size:13px}
 #routes :is(th,td):not(:first-child){white-space:nowrap;text-align:right}
@@ -121,16 +148,13 @@ summary{cursor:pointer;font-weight:600}
 table{border-collapse:collapse;width:100%;text-align:left}
 th,td{padding:12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 th{background:#f0f5fb}
-.journal table{min-width:575px}
-.journal td:first-child{white-space:nowrap}
-.journal td:nth-child(2){width:55%;white-space:pre-line}
 .empty{text-align:center;padding:64px 15px}
 .empty>i{font-size:44px;color:var(--blue)}
 .empty h2{margin:16px 0 8px}
 #notice:not(:empty){position:fixed;z-index:9;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:10px;background:var(--navy);color:white;box-shadow:0 5px 20px #09204540;width:max-content;max-width:90%}
 @media(display-mode:standalone){.bar [data-action=install]{display:none!important}}
-#modal .route-tools,#privateTrain .sectionHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;font-size:14px;flex-wrap:wrap}
-#modal .route-tools button,#privateTrain .sectionHead button{padding:6px 10px;font-size:13px}
+#timetable .route-tools,#privateTrain .sectionHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;font-size:14px;flex-wrap:wrap}
+#timetable .route-tools button,#privateTrain .sectionHead button{padding:6px 10px;font-size:13px}
 #routes td:first-child,#routes summary{overflow-wrap:anywhere}
 .private-tag{display:inline-block;background:#e1f3ec;color:#14634c;border-radius:5px;padding:3px 6px;font-size:12px}
 .train-fields,.train-times{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
@@ -342,8 +366,6 @@ th{background:#f0f5fb}
  #modal .profile-list button span+span{font-size:13px;color:var(--rail-teal)}
  #modal .backupBlock h2{font-size:19px;color:var(--rail-ink)}
  #modal .backupBlock p,#modal .erase p{font-size:14px}
- #modal .train-sync{background:var(--rail-mint);padding:14px}
- #modal .train-sync button{flex-shrink:0}
  #modal .train-stop{background:#f3f7fa}
  #modal #review{scroll-margin-top:74px}
  #modal #review:not(:empty){padding:16px 0;border-top:1px solid var(--rail-line)}
@@ -351,9 +373,37 @@ th{background:#f0f5fb}
  #modal #review legend{font-weight:600;font-size:15px}
  .journal .sectionHead{padding:20px 24px}
  .journal .kicker{color:var(--rail-teal);margin-bottom:5px}
- .journal td,.journal th{padding:14px 20px}
- .journal tr:hover td{background:#f3f8fa}
- .journal th{background:#edf4f6;color:var(--rail-ink)}
+ .journal{container:claims / inline-size}
+ .claim-hint{display:none}
+ .claim-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;border-radius:0 0 15px 15px;scroll-padding-inline-start:92px}
+ .claim-scroll:focus-visible{outline:3px solid var(--rail-teal);outline-offset:-3px}
+ .claim-scroll table{min-width:680px;border-collapse:separate;border-spacing:0;font-size:14px;font-variant-numeric:tabular-nums;color:var(--rail-ink)}
+ .claim-scroll :is(th,td){padding:15px 20px;vertical-align:middle;border-color:var(--rail-line);background:white}
+ .claim-scroll :is(th,td:not(:nth-child(2))){white-space:nowrap;width:1%}
+ .claim-scroll :is(th,td):is(:nth-child(3),:nth-child(4)){text-align:right;font-weight:600;min-width:115px}
+ .claim-scroll :is(th,td):last-child{text-align:center}
+ .claim-scroll thead th{background:#f2f6f9;color:var(--rail-slate);font-weight:600;font-size:13px}
+ .claim-scroll thead th:nth-child(2){width:auto}
+ .claim-scroll tbody th{font-weight:600}
+ .claim-scroll tbody tr:hover>*{background:#f6fafb}
+ .claim-scroll tfoot :is(th,td){background:var(--rail-mint);font-weight:700;color:var(--rail-teal)}
+ .claim-scroll tbody td:last-child{padding-block:6px}
+ .journal .claim-scroll button.plain{min-height:44px;min-width:44px;padding:6px;color:var(--rail-teal)}
+ .claim-leg{display:flex;gap:8px;align-items:baseline;white-space:nowrap;font-weight:600}
+ .claim-leg+.claim-leg{margin-top:5px}
+ .claim-leg b{min-width:56px;color:var(--rail-teal);font-weight:650}
+ .claim-leg time{color:var(--rail-slate);font-weight:400}
+ .claim-purpose{white-space:pre-line;overflow-wrap:anywhere}
+ .claim-leg+.claim-purpose{margin-top:5px;color:var(--rail-slate);font-size:13px}
+ @container claims (max-width:800px){
+   .claim-scroll :is(th,td){padding:12px}
+   .claim-scroll :is(th,td):is(:nth-child(3),:nth-child(4)){min-width:94px}
+   .claim-scroll tr>th:first-child{position:sticky;left:0;box-shadow:1px 0 var(--rail-line)}
+   .claim-leg{gap:6px}
+ }
+ @container claims (max-width:679px){
+   .claim-hint{display:flex;gap:7px;align-items:center;font-size:12px;padding:0 14px 10px;color:var(--rail-slate)}
+ }
  .journal .empty{padding-block:48px}
  .journal .empty>i{color:var(--rail-teal);font-size:40px}
  .journal .empty p{margin:8px 0 16px}
@@ -399,7 +449,6 @@ th{background:#f0f5fb}
  #modal header{padding:10px 14px}
  #modal h2{font-size:20px}
  #modal .inside :is(input:not([type=radio],[type=checkbox],[type=file]),select,textarea){font-size:16px}
- #modal .inside .train-sync{flex-wrap:wrap}
  #profile .saveRow{gap:6px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
  .profile-fields{grid-template-columns:1fr}
  .journal .sectionHead{padding:14px}
@@ -509,6 +558,7 @@ th{background:#f0f5fb}
  .bar .tools button{padding-inline:6px}
 }
 @media screen and (max-width:640px){
+ #weekly .weekly-diary-options,.bar [data-action=timetable],.bar .tools [data-action=profile]{display:none}
  .bar #menuButton{display:inline-flex;font-size:22px;min-width:44px;padding:6px}
  .bar #menuButton i{font-size:24px}
  .bar .brand img,.bar .tools [data-action=install],.bar .tools [data-action=access]{display:none}

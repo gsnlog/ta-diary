@@ -9,10 +9,11 @@ const movement_modes=[
 
 export function toDay(date,record,month) {
   const d=record?.value||blank(), r=rates(date,d);
+  const work=d.remark||d.progress||'';
   return {
     date,version:record?.rev||'',date_display:date.split('-').reverse().join('-'),
     day_name:fmt(date,{weekday:'long'}),in_claim_month:date.startsWith(month),
-    entered_remark:d.remark,progress_text:d.progress||'',reports:d.reports||'',duty_label:d.progress?'Daily Progress':'Progress missing',
+    entered_remark:work,progress_text:work,reports:d.reports||'',duty_label:work?'Daily Progress':'Progress missing',
     default_day_type:'travel',day_type:d.legs.some(l=>l.arrival)?'multi_day':d.kind,
     hq_location:d.location,custom_day_label:d.custom,
     ordinary_days:d.rate==='ordinary'?d.amount:r.ordinary?decimal(r.ordinary):'',
@@ -36,7 +37,7 @@ export function context(book,month) {
   });
   const saved=groups.flatMap(w=>w.days).map(d=>book.records[d.date]?.updated).filter(Boolean).sort();
   return {month,weeks:groups,movement_modes,guest:false,
-    claim:{headquarters:p.hq||''},operator:{name:[p.name,p.designation].filter(Boolean).join(' · ')||'My profile',id:'local'},
+    claim:{headquarters:p.hq||'',rate:p.rate},operator:{name:[p.name,p.designation].filter(Boolean).join(' · ')||'My profile',id:'local'},
     start_display:fmt(groups[0].start),end_display:fmt(groups.at(-1).end),
     summary:{days:groups.length*7,progress_days:groups.reduce((n,w)=>n+w.progress_count,0),travel_legs:groups.reduce((n,w)=>n+w.travel_leg_count,0)},
     last_saved_at:saved.at(-1)};
@@ -50,6 +51,12 @@ export function fromDay(raw,previous) {
   if(raw.progress) d.progress=raw.progress;
   if(raw.reports) d.reports=raw.reports;
   d.remark=raw.day_remark||'';
+  // Preserve older separate values when only movements or reports changed.
+  if(previous && d.remark===(previous.remark||previous.progress||'') && d.remark===raw.progress) {
+    d.remark=previous.remark;
+    if(previous.progress) d.progress=previous.progress;
+    else delete d.progress;
+  }
   if(d.kind==='hq') {
     d.location=raw.hq_location;
     if(!d.location) fail(date,'hq_location','Enter an HQ location.');

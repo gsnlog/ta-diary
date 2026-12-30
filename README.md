@@ -34,12 +34,12 @@ To preview from the source workspace on a Windows PC with Python 3, run **Start 
 - In **TA profile**, choose **Railway header** and select **Save TA details**. Southern Railway is the default, including for older backups. Select Indian Railway to change the bilingual heading in TA and Diary PDFs, printouts and Excel files. The saved profile applies to every month.
 - In **Weekly Diary**, select the month and press **Load diary**. Use the week index to jump to any Sunday–Saturday block. Dates shared between adjacent months use the same record.
 - Choose travel, HQ, rest, national holiday, leave or another day type. For a remark without travel, type in the remark area without adding a movement. Use **Add movement** for up to 12 legs. **Copy day** and **Paste day** transfer movements between dates. The controls on each movement also copy or paste a single leg.
-- Use **Daily Progress** for the default work description. Edit the diary remark separately or clear the override to use the original progress text.
-- In **Daily Progress**, optionally enter **Reports submitted**. Choose **Apply progress**, then **Save diary**. This entry appears in the last column of the G.54 form and does not create a TA claim. Each weekly heading uses the Saturday ending date.
+- Enter work directly on the day or open **Progress/Remark** and edit **Work done**. Both show the same text. Clearing it clears both. For older records with separate values, the diary remark is shown first.
+- In **Progress/Remark**, optionally enter **Reports submitted**. Choose **Apply progress**, then **Save diary**. This entry appears in the last column of the G.54 form and does not create a TA claim. Each weekly heading uses the Saturday ending date.
 - For train travel, type a five-digit train number, then choose the departure and arrival stations. Check the scheduled times and edit them as needed. For longer trips, select **Multi-day Movement** and set an arrival date. Complete the destination and arrival time on the arrival date.
 - Open **Readiness checklist** to review missing information. Use **Save diary** for all changed dates. Unsaved changes can be recovered from a local draft for up to seven days. Reports and backups include saved records only.
-- Under **Rates**, choose **Ordinary** or **Enhanced**. Both use the first departure and final arrival, including stops. Up to six hours earns 0.30 points, over six through twelve earns 0.70 and over twelve earns 1.00. Each date contributes to one column. A manual entry overrides that day’s calculation. Use the calculator button to restore it.
-- Changing **Rates** moves the current month’s points, including manual values, to the selected category. Review and select **Save diary** to keep that change. Older diaries keep their saved categories until you change them. **TA Journal** and exports show separate totals.
+- In **TA profile → Rates**, choose **Ordinary** or **Enhanced**. Both use the first departure and final arrival, including stops. Up to six hours earns 0.30 points, over six through twelve earns 0.70 and over twelve earns 1.00. Each date contributes to one column. A manual entry overrides that day’s calculation. Use the calculator button to restore it.
+- Your selection is the default for new entries in the profile. Changing it moves the current month’s points, including manual values, to the selected category. Review and select **Save diary** to keep that change. Older diaries keep their saved categories until you change them. **TA Journal** and exports show separate totals. On small screens, scroll sideways within the table to see the rates and edit a date.
 - Multi-day journeys appear across the travel dates. Automatic days belong to the departure date. Check each subsequent date and enter a manual rate where needed.
 
 ## Download a report
@@ -59,7 +59,7 @@ This version keeps the same storage keys and accepts backups from the previous P
 
 ## Train timetables
 
-Open **Timetables** to search by train number, name, station code or station name. [Download the public CSV](./timetable.csv) to view the master schedules. Open the source links in a train entry to confirm a service for your travel date. These are scheduled stops. Live delays and cancellations are outside this catalogue.
+Open the **Timetables** page from the desktop navigation or the mobile side menu to search by train number, name, station code or station name. [Download the public CSV](./timetable.csv) to view the master schedules. Open the source links in a train entry to confirm a service for your travel date. These are scheduled stops. Live delays and cancellations are outside this catalogue.
 
 **Timetables > Add train** saves a private train. Enter a five-digit number, running days and stops in order. Use day 2 for an arrival after midnight. Find your train by number to edit or delete it. Private trains take priority if a later public update adds the same number. They stay in this browser profile until you share a backup or confirm Drive sync. They are excluded from GitHub and the public CSV. Use separate browser profiles on shared devices.
 
