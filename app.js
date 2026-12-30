@@ -236,18 +236,19 @@ function journal(data) {
   const p=profile();
   return `<section class="card journal"><header class="sectionHead"><div><div class="kicker">Monthly claim</div>
     <h2>${monthTitle(month)}</h2></div>${button('profile','person-badge',e(p.name||'Set up profile'))}</header>
-    ${data.claims.length?`<div class="claim-hint">${icon('arrow-left-right')} Scroll sideways for rates and actions</div>
+    ${data.claims.length?`<div class="claim-hint">${icon('arrow-left-right')} Scroll sideways for rates, work done and editing</div>
       <div class="scroll claim-scroll" role="region" aria-label="Monthly TA claims" tabindex="0">
         <table aria-label="TA journal for ${monthTitle(month)}">
-          <thead><tr><th scope="col">Date</th><th scope="col">Movement &amp; purpose</th><th scope="col">Ordinary</th><th scope="col">Enhanced</th><th scope="col">Edit</th></tr></thead>
+          <thead><tr><th scope="col">Date</th><th scope="col">Movement</th><th scope="col">Enhanced</th><th scope="col">Ordinary</th><th scope="col">Work done</th><th scope="col">Edit</th></tr></thead>
           <tbody>${data.claims.map(d=>`<tr>
             <th scope="row"><time datetime="${d.date}">${short(d.date)}</time></th>
             <td>${d.legs.map(l=>`<div class="claim-leg"><b>${e(vehicleName(l))}</b>
-              <span>${e(l.from)} <time>${l.left}</time></span><span>→</span><span>${e(l.to)} <time>${l.arrived}</time></span></div>`).join('')}${d.text?`<div class="claim-purpose">${e(d.text)}</div>`:''}</td>
-            <td>${d.ordinary?decimal(d.ordinary):'–'}</td><td>${d.enhanced?decimal(d.enhanced):'–'}</td>
+              <span>${e(l.from)} <time>${l.left}</time></span><span>→</span><span>${e(l.to)} <time>${l.arrived}</time></span></div>`).join('')}</td>
+            <td>${d.enhanced?decimal(d.enhanced):'–'}</td><td>${d.ordinary?decimal(d.ordinary):'–'}</td>
+            <td class="claim-work">${e(d.text)}</td>
             <td>${button('edit','pencil','','plain',`data-date="${d.date}" aria-label="Edit ${d.date}"`)}</td>
           </tr>`).join('')}</tbody>
-          <tfoot><tr><th scope="row">Total</th><td>Days</td><td>${decimal(data.ordinary)}</td><td>${decimal(data.enhanced)}</td><td></td></tr></tfoot>
+          <tfoot><tr><th scope="row">Total</th><td>Days</td><td>${decimal(data.enhanced)}</td><td>${decimal(data.ordinary)}</td><td></td><td></td></tr></tfoot>
         </table>
       </div>`:
       `<div class="empty">${icon('receipt')}<h2>No claims for ${monthTitle(month)}</h2><p>Save travel or rate days in Weekly Diary to build this journal.</p>${button('diary','journal-text','Open diary','primary')}</div>`}</section>`;
