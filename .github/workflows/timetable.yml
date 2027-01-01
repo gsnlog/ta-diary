@@ -16,28 +16,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v6
       - name: Check conversion rules
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
-      - name: Validate the master CSV and generate the offline timetable
-        run: python3 scripts/build_timetable.py
+      - name: Validate schedules and generate individual train routes
+        run: python3 scripts/build_timetable.py --output _site
       - name: Stage public app files
         run: |
-          mkdir _site
           cp -R icons vendor _site/
-          cp *.js *.css index.html about.html privacy.html terms.html manifest.webmanifest README.md timetable.csv trains.json timetable-version.json _site/
-      - name: Save generated files when the timetable changes
-        run: |
-          git add -- trains.json timetable-version.json
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Generate timetable from timetable.csv"
-            git push origin HEAD:main
-          fi
+          cp *.js *.css index.html about.html privacy.html terms.html manifest.webmanifest README.md _site/
+          test ! -e _site/timetable.csv && test ! -e _site/trains.json
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

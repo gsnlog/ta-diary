@@ -1,7 +1,10 @@
 import csv
 import io
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
-from build_timetable import build, COLUMNS
+from build_timetable import build, COLUMNS, digest, generate
 
 
 def sample(**changes):
@@ -21,6 +24,23 @@ def sample(**changes):
 
 
 class TimetableTests(unittest.TestCase):
+    def test_pages_output(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sources = root/'train-sources'
+            sources.mkdir()
+            source = sources/'01234.csv'
+            source.write_text(sample(), encoding='utf8')
+            site = root/'_site'
+            manifest = generate(root, site)
+            self.assertEqual({p.name for p in site.iterdir()}, {'schedules', 'timetable-version.json'})
+            route = (site/'schedules/01234.json').read_text(encoding='utf8')
+            self.assertEqual(manifest['routes'], [['01234', digest(route)]])
+            self.assertEqual(json.loads(route), build(sample())['trains'][0])
+            source.rename(sources/'98765.csv')
+            with self.assertRaisesRegex(ValueError, 'Unexpected train'):
+                generate(root, site)
+
     def test_overnight(self):
         train = build('\ufeff' + sample())['trains'][0]
         self.assertEqual(train['number'], '01234')

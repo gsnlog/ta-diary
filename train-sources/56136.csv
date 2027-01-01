@@ -1,0 +1,8 @@
+train_number,train_name,running_days,service_type,valid_from,note,travel_time,classes,source_url,status_url,checked_on,sequence,station_code,station_name,arrival,departure,arrival_day,departure_day,halt_minutes,distance_km
+56136,Mtp Uam Pass,Daily,MAIL_EXPRESS,,,4:45,"2S, FC",https://www.confirmtkt.com/train-schedule/56136-mtp-uam-pass,https://www.confirmtkt.com/train-running-status/56136,2026-12-26,1,MTP,Metupalaiyam,,07:10,1,1,,0
+56136,Mtp Uam Pass,Daily,MAIL_EXPRESS,,,4:45,"2S, FC",https://www.confirmtkt.com/train-schedule/56136-mtp-uam-pass,https://www.confirmtkt.com/train-running-status/56136,2026-12-26,2,ONR,Coonoor,10:30,10:40,1,1,10,28
+56136,Mtp Uam Pass,Daily,MAIL_EXPRESS,,,4:45,"2S, FC",https://www.confirmtkt.com/train-schedule/56136-mtp-uam-pass,https://www.confirmtkt.com/train-running-status/56136,2026-12-26,3,WEL,Wellington,10:46,10:47,1,1,1,29
+56136,Mtp Uam Pass,Daily,MAIL_EXPRESS,,,4:45,"2S, FC",https://www.confirmtkt.com/train-schedule/56136-mtp-uam-pass,https://www.confirmtkt.com/train-running-status/56136,2026-12-26,4,AVK,Aravankadu,10:59,11:00,1,1,1,32
+56136,Mtp Uam Pass,Daily,MAIL_EXPRESS,,,4:45,"2S, FC",https://www.confirmtkt.com/train-schedule/56136-mtp-uam-pass,https://www.confirmtkt.com/train-running-status/56136,2026-12-26,5,KXT,KETTI,11:19,11:20,1,1,1,38
+56136,Mtp Uam Pass,Daily,MAIL_EXPRESS,,,4:45,"2S, FC",https://www.confirmtkt.com/train-schedule/56136-mtp-uam-pass,https://www.confirmtkt.com/train-running-status/56136,2026-12-26,6,LOV,Lovedale,11:39,11:40,1,1,1,42
+56136,Mtp Uam Pass,Daily,MAIL_EXPRESS,,,4:45,"2S, FC",https://www.confirmtkt.com/train-schedule/56136-mtp-uam-pass,https://www.confirmtkt.com/train-running-status/56136,2026-12-26,7,UAM,Udagamandalam,11:55,,1,1,,46

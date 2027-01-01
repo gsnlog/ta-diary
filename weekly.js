@@ -199,7 +199,7 @@ export function mountDiary(diary, request, findTrain) {
       const legacy = choices.includes(selected) ? '' : `<option value="${escapeHtml(selected)}" selected disabled>${escapeHtml(selected)}</option>`;
       return `<select data-${field}>${legacy}${choices.map(choice => `<option value="${escapeHtml(choice)}"${choice === selected ? ' selected' : ''}>${escapeHtml(choice)}</option>`).join('')}</select>`;
     }
-    const placeholder = field === 'label' ? mode === 'train' ? 'e.g. 76821' : 'Transport label' : 'Vehicle';
+    const placeholder = field === 'label' ? mode === 'train' ? 'e.g. 56839' : 'Transport label' : 'Vehicle';
     return `<input data-${field} maxlength="${field === 'label' ? 20 : 40}" value="${escapeHtml(value)}" placeholder="${placeholder}">`;
   }
 

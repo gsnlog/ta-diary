@@ -106,10 +106,15 @@ summary{cursor:pointer;font-weight:600}
 #timetable button{display:inline-flex;justify-content:center;align-items:center;gap:7px;padding:9px 14px;border-radius:9px;background:white;border:1px solid var(--rail-line);color:var(--rail-teal);font-weight:600;min-height:42px}
 #timetable #newTrain{background:var(--rail-teal);color:white;padding-inline:16px;font-size:14px}
 #timetable a{color:var(--rail-teal);text-underline-offset:3px}
-#timetable .schedule-head .route-tools{gap:10px 20px;padding:0}
 #timetable .train-sync{flex-wrap:wrap;background:#f2f7fa;gap:14px;padding:16px;align-items:end}
 #timetable .train-sync>div{align-self:center;margin-top:14px}
 #timetable label{display:grid;gap:6px;flex:1 1 300px;min-width:0;font-size:13px;font-weight:600}
+#timetable .train-lookup{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;margin:0 4px 10px;color:var(--rail-slate);font-size:13px}
+#timetable .train-lookup label{display:flex;flex:0 1 auto;align-items:center;cursor:pointer;min-height:36px}
+#todayTrains{margin:0;width:17px;height:17px;accent-color:var(--rail-teal)}
+#routes .railradar{display:inline-flex;align-items:center;gap:5px;float:right;padding:0 5px;margin-left:8px;min-height:40px;font-size:13px;text-decoration:none}
+#routes .railradar:hover{text-decoration:underline}
+#routes .railradar i{font-size:11px}
 #search{width:100%;min-width:0;border-radius:8px;background:white;padding:9px 12px;border:1px solid #b9cad7;color:var(--rail-ink);font-size:16px;font-weight:400}
 #timetable :focus-visible{outline:3px solid var(--rail-teal);outline-offset:2px}
 #timetable button:hover,#routes summary:hover{background:var(--rail-mint)}
@@ -122,7 +127,6 @@ summary{cursor:pointer;font-weight:600}
  #timetable .train-sync{gap:10px;padding:10px}
  #timetable .train-sync label{flex-basis:100%}
  #timetable .train-sync>div{margin:0;flex:1 1 135px}
- #timetable .schedule-head .route-tools{width:100%;font-size:13px;gap:8px}
  #timetable .schedule-head h1{font-size:23px}
  #timetable #newTrain{padding-inline:10px}
  #timetable summary{font-size:14px;padding-inline:4px}

@@ -216,6 +216,10 @@ async function findTrain(number) {
   const personal=saved('train:'+number);
   if(!personal) await timetables.ready;
   const train=personal||trains.find(t=>t.number===number);
+  if(!train) {
+    const replacement=trains.find(t=>t.note?.startsWith('Formerly '+number+'.'));
+    if(replacement) throw Error(replacement.note);
+  }
   if(!train) throw Error('No local timetable. Enter stations and times manually.');
   return train;
 }
@@ -266,26 +270,19 @@ function timetableChanged(state) {
 function showTimetable(query='') {
   $('#timetable').innerHTML=`<header class="schedule-head">
     <div><h1>Train timetables</h1><span id="trainCount"></span></div>
-    <div class="route-tools"><a href="./timetable.csv" download>${icon('download')} Public schedules (CSV)</a>
-      <button type="button" id="newTrain">${icon('plus-lg')} Add train</button></div>
+    <button type="button" id="newTrain">${icon('plus-lg')} Add train</button>
     </header>
     <div class="train-sync">
       <label for="search">Train or station<input id="search" type="search" placeholder="Number, name or station code"></label>
       <div><span id="trainStatus" role="status"></span><small id="trainChecked"></small></div>
       <button type="button" id="trainSync">${icon('arrow-repeat')} Sync now</button>
     </div>
+    <div class="train-lookup">
+      <label><input type="checkbox" id="todayTrains"> Scheduled from origin today (IST)</label>
+      <span id="lookupCount" role="status"></span>
+    </div>
     <div id="routes"></div>`;
   $('#search').value=query;
-  $('#timetable [download]').onclick=event=>{
-    const csv=timetables.state.csv;
-    if(!csv) return;
-    event.preventDefault();
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
-    a.download='timetable.csv';
-    a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-  };
   const editTrain=train=>trainEditor({popup,e,train,back:()=>modal.close(),save:value=>{
     const key='train:'+value.number;
     if(!train&&saved(key)) throw Error('This private train already exists. Edit it in Timetables.');
@@ -309,12 +306,21 @@ function showTimetable(query='') {
   };
   const filter=()=>{
     const q=$('#search').value.trim().toLowerCase();
-    const all=[...privateTrains(book),...trains.filter(t=>!saved('train:'+t.number))];
+    const india=new Date(Date.now()+330*60000);
+    const date=india.toISOString().slice(0,10);
+    const weekday=india.toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short'});
+    const todayOnly=$('#todayTrains').checked;
+    const all=[...privateTrains(book),...trains.filter(t=>!saved('train:'+t.number))]
+      .filter(t=>!todayOnly||((!t.valid_from||date>=t.valid_from)&&
+        (t.running_days==='Daily'||t.running_days.split(', ').includes(weekday))));
     const byCode=all.some(t=>t.route.some(s=>s.code.toLowerCase()===q));
     const matches=all.filter(t=>byCode?t.route.some(s=>s.code.toLowerCase()===q):
-      t.number.includes(q)||t.name.toLowerCase().includes(q)||t.route.some(s=>s.name.toLowerCase().includes(q)));
+      t.number.includes(q)||t.note?.startsWith('Formerly '+q+'.')||t.name.toLowerCase().includes(q)||t.route.some(s=>s.name.toLowerCase().includes(q)));
+    $('#lookupCount').textContent=matches.length+(matches.length===1?' train':' trains');
     $('#routes').innerHTML=matches.map(t=>`
-      <details ${t.number===q?'open':''}><summary>${t.number} · ${e(t.name)} ${saved('train:'+t.number)?'<span class="private-tag">Private</span>':''}<small>${e(t.route[0].code)} → ${e(t.route.at(-1).code)} · ${t.route.length} stops · ${e(t.running_days)}</small></summary>
+      <details ${t.number===q||t.note?.startsWith('Formerly '+q+'.')?'open':''}><summary>
+      <a class="railradar" href="https://railradar.in/train-status/${encodeURIComponent(t.number)}" target="_blank" rel="noopener noreferrer" aria-label="View train ${e(t.number)} live status and details on RailRadar in a new tab">RailRadar ${icon('box-arrow-up-right')}</a>
+      ${t.number} · ${e(t.name)} ${saved('train:'+t.number)?'<span class="private-tag">Private</span>':''}<small>${e(t.route[0].code)} → ${e(t.route.at(-1).code)} · ${t.route.length} stops · ${e(t.running_days)}</small></summary>
       ${saved('train:'+t.number)?`<div class="route-tools"><button data-private="${t.number}" name="edit">Edit train</button><button class="plain" data-private="${t.number}" name="delete">Delete train</button></div>`:`
       ${t.note?`<p class="schedule-note">${e(t.note)}</p>`:''}
       <p>${t.distance_km} km · ${e(t.travel_time)} h · Checked ${fmt(t.checked_on)}<br>
@@ -325,6 +331,7 @@ function showTimetable(query='') {
   };
   filter();
   $('#search').oninput=filter;
+  $('#todayTrains').onchange=filter;
   $('#trainSync').onclick=timetables.sync;
   timetableChanged(timetables.state);
 }
@@ -586,7 +593,8 @@ async function start() {
     return;
   }
   if('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(async()=>{
+      await timetables.ready;
       ready=true;$('#offline').textContent='Available offline';
     }).catch(()=>notify('Offline setup failed. Reopen online to retry.'));
   }

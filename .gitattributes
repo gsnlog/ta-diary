@@ -1,3 +1,1 @@
-trains.json text eol=lf
-timetable-version.json text eol=lf
-timetable.csv text eol=lf
+train-sources/*.csv text eol=lf

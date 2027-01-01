@@ -1,4 +1,5 @@
-"""Build offline train data from the timetable.csv master. Python 3.11+, no packages."""
+"""Validate schedules and build individual route files. Python 3.11+, no packages."""
+import argparse
 import csv
 import hashlib
 import io
@@ -130,18 +131,39 @@ def digest(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
-def generate(root=ROOT):
-    csv_text = (root/'timetable.csv').read_text(encoding='utf-8-sig')
-    data = build(csv_text)
-    # Normalize line endings and the optional CSV BOM across Windows, Excel and GitHub.
-    content = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
-    csv_hash, json_hash = digest(csv_text), digest(content)
-    version = dict(schema=1, version=digest(csv_hash + json_hash), csv=csv_hash, json=json_hash,
-                   trains=len(data['trains']), stops=sum(len(t['route']) for t in data['trains']))
-    (root/'trains.json').write_bytes(content.encode('utf-8'))
-    (root/'timetable-version.json').write_bytes((json.dumps(version, indent=2)+'\n').encode('utf-8'))
+def read_trains(root):
+    # The authoring workspace keeps its original master. Releases use one source per train.
+    folder = root/'train-sources'
+    if not folder.is_dir():
+        return build((root/'timetable.csv').read_text(encoding='utf-8-sig'))['trains']
+    trains = []
+    for path in sorted(folder.glob('*.csv')):
+        rows = build(path.read_text(encoding='utf-8-sig'))['trains']
+        check(len(rows) == 1 and rows[0]['number'] == path.stem, f'Unexpected train in {path.name}')
+        trains.extend(rows)
+    check(trains, 'No train sources')
+    return trains
+
+
+def generate(root=ROOT, output=None):
+    trains = read_trains(root)
+    output = output or root
+    folder = output/'schedules'
+    folder.mkdir(parents=True, exist_ok=True)
+    routes = []
+    for train in trains:
+        content = json.dumps(train, ensure_ascii=False, separators=(',', ':')) + '\n'
+        number = train['number']
+        (folder/f'{number}.json').write_bytes(content.encode('utf-8'))
+        routes.append([number, digest(content)])
+    version = dict(schema=2, version=digest(json.dumps(routes, separators=(',', ':'))), routes=routes,
+                   trains=len(trains), stops=sum(len(t['route']) for t in trains))
+    (output/'timetable-version.json').write_bytes((json.dumps(version, indent=2)+'\n').encode('utf-8'))
     print(f"Generated {version['trains']} trains and {version['stops']} stops, version {version['version'][:12]}")
+    return version
 
 
 if __name__ == '__main__':
-    generate()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--output', type=Path, default=ROOT)
+    generate(output=parser.parse_args().output)

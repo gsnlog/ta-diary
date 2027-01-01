@@ -1,4 +1,4 @@
-// A single Cache.put replaces the JSON and CSV together, independently of diary storage.
+// Replace the offline timetable only after every changed route passes validation.
 const base=new URL('./',location.href).href;
 const cacheName='ta-timetable:'+base;
 const key=base+'active-timetable';
@@ -34,22 +34,54 @@ function validate(data,meta) {
   }
   if(stops!==meta.stops) throw Error('Unexpected stop count');
 }
+async function loadRoutes(meta,previous) {
+  const routes=meta.routes;
+  if(meta.schema!==2||!Array.isArray(routes)||routes.length!==meta.trains||
+     !routes.every(([n,h])=>/^\d{5}$/.test(n)&&/^[a-f0-9]{64}$/.test(h))||
+     await hash(JSON.stringify(routes))!==meta.version) throw Error('Invalid version');
+  const existing=new Map(previous?.data.trains.map(t=>[t.number,t]));
+  const hashes=new Map(previous?.meta.routes);
+  const trains=new Array(routes.length);
+  let next=0;
+  async function worker() {
+    while(next<routes.length) {
+      const i=next++,[number,digest]=routes[i];
+      if(existing.has(number)&&hashes.get(number)===digest) {
+        trains[i]=existing.get(number);
+        continue;
+      }
+      const text=await remote('schedules/'+number+'.json',digest);
+      if(await hash(text)!==digest) throw Error('Incomplete release');
+      const train=JSON.parse(text);
+      if(train.number!==number) throw Error('Unexpected train number');
+      trains[i]=train;
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(6,routes.length)},worker));
+  const data={trains};
+  validate(data,meta);
+  return data;
+}
 export function startTimetables(onChange) {
-  let current='',pending,last=0,channel;
+  let current,pending,last=0,channel;
   const state={data:null,busy:false,message:'',checked:0};
   const show=()=>onChange(state);
   function use(bundle) {
     validate(bundle.data,bundle.meta);
-    current=bundle.meta.version;
+    current=bundle;
     state.data=bundle.data;
-    state.csv=bundle.csv;
     state.checked=bundle.checked;
   }
   async function loadSaved() {
     const response=await (await caches.open(cacheName)).match(key);
     if(response) {
       const bundle=await response.json();
-      if(bundle.meta.version!==current) use(bundle);
+      if(bundle.meta.version!==current?.meta.version) {
+        // Retain the last usable timetable on upgrade, discard the old CSV export.
+        const {meta,data,checked}=bundle;
+        use({meta,data,checked});
+        if('csv' in bundle) await (await caches.open(cacheName)).put(key,Response.json(current));
+      }
       state.checked=Math.max(state.checked,Number(localStorage.getItem(lastCheck))||0);
     }
   }
@@ -57,17 +89,13 @@ export function startTimetables(onChange) {
     try {
       await loadSaved();
       const meta=JSON.parse(await remote('timetable-version.json',Date.now()));
-      if(meta.schema!==1||![meta.csv,meta.json,meta.version].every(v=>/^[a-f0-9]{64}$/.test(v))||
-         meta.version!==await hash(meta.csv+meta.json)) throw Error('Invalid version');
-      if(meta.version!==current) {
-        const [json,csv]=await Promise.all([remote('trains.json',meta.version),remote('timetable.csv',meta.version)]);
-        if(await hash(json)!==meta.json||await hash(csv)!==meta.csv) throw Error('Incomplete release');
-        const data=JSON.parse(json);
-        validate(data,meta);
-        const bundle={data,csv,meta,checked:Date.now()};
+      if(meta.schema!==2||!/^[a-f0-9]{64}$/.test(meta.version)) throw Error('Invalid version');
+      if(meta.version!==current?.meta.version) {
+        const data=await loadRoutes(meta,current);
+        const bundle={data,meta,checked:Date.now()};
         await (await caches.open(cacheName)).put(key,new Response(JSON.stringify(bundle)));
         use(bundle);
-        channel?.postMessage(current);
+        channel?.postMessage(meta.version);
         state.message='Timetable updated';
       } else state.message='Timetable up to date';
       state.checked=Date.now();
@@ -97,12 +125,6 @@ export function startTimetables(onChange) {
   }
   async function init() {
     try {await loadSaved();} catch {}
-    if(!state.data) {
-      try {
-        const data=await (await fetch('./trains.json')).json();
-        if(data.trains?.length) state.data=data;
-      } catch {}
-    }
     show();
     if('BroadcastChannel' in window) {
       channel=new BroadcastChannel(cacheName);
