@@ -581,8 +581,18 @@ th{background:#f0f5fb}
  #modal .side-menu [aria-current]{color:var(--rail-teal);background:var(--rail-mint)}
  #modal .side-menu .account-card{overflow-wrap:anywhere;min-width:0}
  #modal .sync-directions button{font-size:13px;padding:10px 5px}
+ .enlarged .bar .brand{font-size:16px}
+ .enlarged .bar .tools [data-action=backup] span{display:none}
+ .enlarged .bar .tools [data-action=profile]{display:none}
+ .enlarged .bar nav button{white-space:normal;font-size:12px;gap:4px;padding:4px}
+ .enlarged #modal .sync-directions,.enlarged #modal .export-picker .report-downloads{grid-template-columns:1fr}
+ .enlarged #modal .profile-tools button{white-space:normal}
+}
+/* On short landscape screens the full week list should scroll away with the page. */
+@media screen and (max-width:640px), screen and (orientation:landscape) and (max-height:560px) and (max-width:1199px){
  #app .weekly-diary-workspace{--diary-anchor-offset:12px}
- #app .weekly-diary-week-index{position:static;overflow:visible;max-height:none}
+ #app .weekly-diary-controls{position:static}
+ #app .weekly-diary-week-index{position:static;overflow:visible;max-height:none;flex-wrap:wrap}
  #app .weekly-diary-week-index>a{min-height:44px;align-content:center}
  #app .weekly-diary-scroll-actions,.journal-float{
    position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
@@ -598,12 +608,12 @@ th{background:#f0f5fb}
  .site-links{padding-bottom:140px}
  html{scroll-padding-bottom:124px}
  #notice:not(:empty){bottom:118px;z-index:13}
- .enlarged .bar .brand{font-size:16px}
- .enlarged .bar .tools [data-action=backup] span{display:none}
- .enlarged .bar .tools [data-action=profile]{display:none}
- .enlarged .bar nav button{white-space:normal;font-size:12px;gap:4px;padding:4px}
- .enlarged #modal .sync-directions,.enlarged #modal .export-picker .report-downloads{grid-template-columns:1fr}
- .enlarged #modal .profile-tools button{white-space:normal}
+ @media (orientation:landscape) and (min-width:500px){
+   #app .weekly-diary-scroll-actions{width:min(590px,94vw);grid-template-columns:1fr 1.2fr 1fr 1.8fr}
+   #app .weekly-diary-scroll-actions small{grid-column:4;align-self:center;max-height:46px}
+   html{scroll-padding-bottom:80px}
+   #notice:not(:empty){bottom:80px}
+ }
 }
 @media screen and (max-width:380px){
  .enlarged .bar .tools #activeProfile{display:none}

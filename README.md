@@ -18,7 +18,7 @@ An installable G.54 weekly diary and monthly Travelling Allowance journal. GitHu
 
 Open **Accessibility settings** in the toolbar or **Menu → Accessibility** on a narrow screen. Adjust scale from 50% to 150%, switch on higher contrast or larger controls, reduce motion, or underline links. **Reset defaults** returns to 100%. Settings stay in this browser across profiles and work offline. Printed reports keep their original size.
 
-At 640 CSS pixels wide or less, the top menu opens a side panel. Once the main actions scroll above the screen, the floating **Weeks**, **Save diary** and **Export** buttons appear. The week picker includes every week that overlaps the month. TA Journal offers a floating Export button when its regular exports scroll away.
+At 640 CSS pixels wide or less, the top menu opens a side panel. On phones in portrait or landscape, the week list scrolls away and a compact bar with **Weeks**, **Save diary** and **Export** appears at the bottom once the main actions scroll out of view. The week picker includes every week that overlaps the month. TA Journal offers a floating Export button when its regular exports scroll away.
 
 ## Publish the app
 
