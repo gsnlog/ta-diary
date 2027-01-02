@@ -469,6 +469,16 @@ th{background:#f0f5fb}
 
 /* Workspace navigation, transfer review and accessibility preferences. */
 .bar #menuButton,.phone-action,.journal-float{display:none}
+.bar .view-switch{display:none}
+@media screen and (min-width:641px) and (max-width:1199px) and (pointer:coarse){
+ .bar .view-switch{display:inline-flex}
+}
+@media screen {
+ .desktop-view{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ .desktop-view .bar .view-switch{display:inline-flex;background:var(--rail-mint);color:var(--rail-teal);font-size:20px;min-height:52px}
+ .desktop-view .view-switch i{font-size:24px}
+ .desktop-view #notice{font-size:26px}
+}
 #notice{pointer-events:none}
 .skip-app{position:fixed;top:-100px;left:12px;z-index:1100;padding:12px;background:white;color:#004f48}
 .skip-app:focus{top:12px}

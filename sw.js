@@ -1,5 +1,5 @@
 const prefix='sr-diary:'+self.registration.scope+':';
-const cacheName=prefix+'v19';
+const cacheName=prefix+'v20';
 const files=['./','./index.html','./app.js','./style.css','./config.js','./model.js','./reports.js','./print-layout.js',
   './accounts.js','./about.html','./privacy.html','./terms.html','./info.css',
   './vendor/Helvetica.afm','./vendor/Helvetica-Bold.afm',

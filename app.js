@@ -45,6 +45,24 @@ modal.addEventListener('click',event=>{
 });
 narrow.addEventListener('change',()=>{if(modal.open&&modal.querySelector('.side-menu')) modal.close();});
 const accessKey=baseKey+'accessibility';
+const layoutKey=baseKey+'desktopView';
+const viewport=$('meta[name="viewport"]'),mobileViewport=viewport.content;
+const desktopWidth=1680;
+const desktopViewport='width='+desktopWidth+', minimum-scale=0.1, user-scalable=yes';
+let desktopView=false;
+try {desktopView=localStorage.getItem(layoutKey)==='1';} catch {}
+function applyLayout() {
+  // Reset an existing pinch once, then let the browser refit on rotation.
+  if(desktopView&&window.visualViewport?.scale>1) {
+    viewport.content=desktopViewport+', initial-scale='+document.documentElement.clientWidth/desktopWidth;
+    requestAnimationFrame(()=>{if(desktopView) viewport.content=desktopViewport;});
+  } else viewport.content=desktopView?desktopViewport:mobileViewport;
+  document.documentElement.classList.toggle('desktop-view',desktopView);
+  const toggle=$('.bar .view-switch');
+  toggle.innerHTML=desktopView?icon('phone')+'Mobile view':icon('display')+'Desktop view';
+  toggle.title=desktopView?'Return to mobile view':'Fit the desktop layout to this screen';
+}
+applyLayout();
 const accessChoices=[
   ['contrast','Higher contrast','Darker text and stronger outlines'],
   ['targets','Larger controls','More room to tap buttons and fields'],
@@ -57,13 +75,15 @@ function applyAccess() {
   const root=document.documentElement;
   const scale=Number(access.scale);
   access.scale=Number.isFinite(scale)&&scale>=50&&scale<=150?scale:100;
-  root.style.setProperty('--app-scale',access.scale/100);
+  root.style.setProperty('--app-scale',desktopView?1:access.scale/100);
   for(const [key] of accessChoices) root.classList.toggle('access-'+key,access[key]===true);
-  root.classList.toggle('enlarged',access.scale>100);
+  root.classList.toggle('enlarged',!desktopView&&access.scale>100);
 }
 applyAccess();
 function showAccess() {
   popup('Accessibility',`<div id="accessibility">
+    ${desktopView?'<p>Pinch to zoom in desktop view. Switch to mobile view to use your saved app scale.</p>':''}
+    <div ${desktopView?'hidden':''}>
     <div class="scale-head"><label for="uiScale">App scale</label><output for="uiScale" id="scaleValue"></output></div>
     <div class="scale-controls">
       <button type="button" id="scaleDown" aria-label="Decrease scale by 5 percent">${icon('dash-lg')}</button>
@@ -71,6 +91,7 @@ function showAccess() {
       <button type="button" id="scaleUp" aria-label="Increase scale by 5 percent">${icon('plus-lg')}</button>
     </div>
     <p id="scaleHint">50% to 150%. This panel stays the same size so you can always reset the app.</p>
+    </div>
     ${accessChoices.map(([key,title,hint])=>`<label class="access-choice"><span>${title}<small>${hint}</small></span>
       <input type="checkbox" role="switch" name="${key}"></label>`).join('')}
     <p role="status" id="accessStatus">Changes apply immediately on this device.</p>
@@ -102,6 +123,7 @@ function showMenu() {
   popup('Menu',`<nav class="side-menu" aria-label="Mobile navigation">
     <div class="account-card"><strong>${e(profileName(book))}</strong><small>${e(account?.email||'This device')}</small></div>
     ${item('diary','journal-text','Weekly Diary')}${item('ta','receipt','TA Journal')}
+    ${item('layout',desktopView?'phone':'display',desktopView?'Mobile view':'Desktop view')}
     ${view==='diary'?item('weeks','calendar-week','Go to week'):''}
     ${view==='timetable'?'':button('pdf','file-earmark-pdf','Diary PDF','','data-report="diary" aria-haspopup="dialog"')}
     ${view==='timetable'?'':item('exports','download','Export reports')}
@@ -435,6 +457,16 @@ async function act(b) {
   if(action==='close') return modal.close();
   if(action==='menu'&&narrow.matches) return showMenu();
   if(b.closest?.('.side-menu,.export-picker,.diary-pdf')) modal.close();
+  if(action==='layout') {
+    desktopView=!desktopView;
+    applyLayout();
+    applyAccess();
+    try {localStorage.setItem(layoutKey,desktopView?'1':'0');}
+    catch {return notify('View changed for this visit only.');}
+    if(desktopView) notify('Desktop view · Pinch to zoom in and enter details.');
+    else notify('Mobile view');
+    return;
+  }
   if(action==='access') return showAccess();
   if(action==='weeks') return showWeeks();
   if(action==='jump') {
