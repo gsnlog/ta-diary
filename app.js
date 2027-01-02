@@ -1,4 +1,4 @@
-import {today,fmt,monthTitle,fields,vehicleName,decimal,emptyBook,parseBook,edit,report,railwayCode,railways} from './model.js';
+import {today,fmt,monthTitle,weeks,fields,vehicleName,decimal,emptyBook,parseBook,edit,report,railwayCode,railways} from './model.js';
 import {renderForm} from './form.js';
 import {mountDiary} from './weekly.js';
 import {context,checklist,saveChanges,toDay} from './diary-store.js';
@@ -103,6 +103,7 @@ function showMenu() {
     <div class="account-card"><strong>${e(profileName(book))}</strong><small>${e(account?.email||'This device')}</small></div>
     ${item('diary','journal-text','Weekly Diary')}${item('ta','receipt','TA Journal')}
     ${view==='diary'?item('weeks','calendar-week','Go to week'):''}
+    ${view==='timetable'?'':button('pdf','file-earmark-pdf','Diary PDF','','data-report="diary" aria-haspopup="dialog"')}
     ${view==='timetable'?'':item('exports','download','Export reports')}
     <hr>${item('profiles','people','Manage profiles')}${item('profile','person-badge','Edit TA profile')}
     ${item('backup','arrow-repeat','Sync &amp; backup')}${item('timetable','clock','Timetables')}
@@ -117,6 +118,16 @@ function showWeeks() {
   popup('Go to week',`<div class="week-picker">${links.map((a,i)=>
     button('jump','',`<b>Week ${i+1}</b><span>${e(a.querySelector('small').textContent)}</span>${icon('arrow-right')}`,'',
       `data-week="${a.hash}" ${i===current?'aria-current="location"':''}`)).join('')}</div>`);
+}
+function showDiaryPdf() {
+  const option=(value,label,dates)=>button('pdf','',
+    `<b>${label}</b><span>${dates}</span>${icon('download')}`,'',
+    `data-report="diary" data-week="${value}"`);
+  popup('Download Diary PDF',`<div class="week-picker diary-pdf">
+    ${option('all','All weeks',monthTitle(month))}
+    <p>Or choose a particular week</p>
+    ${weeks(month).map((days,i)=>option(i+1,'Week '+(i+1),short(days[0])+' – '+short(days[6]))).join('')}
+  </div>`);
 }
 let journalObserver;
 function commit(next) {
@@ -135,7 +146,7 @@ function downloads(current) {
     const name=id==='ta'?'TA':'Diary';
     const tag='data-report="'+id+'"';
     return button('excel','file-earmark-excel',name+' Excel','btn btn-outline-success',tag)+
-      button('pdf','file-earmark-pdf',name+' PDF','btn btn-outline-primary',tag);
+      button('pdf','file-earmark-pdf',name+' PDF','btn btn-outline-primary',tag+(id==='diary'?' aria-haspopup="dialog"':''));
   }).join('');
   const title=current==='ta'?'Print TA journal':'Print weekly diary';
   return '<div class="report-downloads" role="group" aria-label="Download reports">'+controls+'</div>'+
@@ -162,6 +173,7 @@ function showView(next,date) {
   view=next;
   const ta=view==='ta';
   $('#weekly').hidden=view!=='diary';
+  $('.bar [data-report=diary]').hidden=view==='timetable';
   $('#timetable').hidden=view!=='timetable';
   if(view==='timetable') showTimetable();
   else $('#timetable').replaceChildren();
@@ -422,7 +434,7 @@ async function act(b) {
   const {action,date}=b.dataset;
   if(action==='close') return modal.close();
   if(action==='menu'&&narrow.matches) return showMenu();
-  if(b.closest?.('.side-menu,.export-picker')) modal.close();
+  if(b.closest?.('.side-menu,.export-picker,.diary-pdf')) modal.close();
   if(action==='access') return showAccess();
   if(action==='weeks') return showWeeks();
   if(action==='jump') {
@@ -467,10 +479,11 @@ async function act(b) {
     const selected=$(view==='ta'?'#journal [name=month]':'#weeklyDiaryMonth');
     if(selected.value!==month) return notify('Load the selected month before exporting.');
     const id=b.dataset.report||view;
+    if(action==='pdf'&&id==='diary'&&!b.dataset.week) return showDiaryPdf();
     const create={print:printReport,pdf:pdfReport,excel:excelReport}[action];
     b.disabled=true;
     b.setAttribute('aria-busy','true');
-    try {await create(report(book,month),id);}
+    try {await create(report(book,month),id,b.dataset.week);}
     finally {b.disabled=false;b.removeAttribute('aria-busy');}
     return;
   }

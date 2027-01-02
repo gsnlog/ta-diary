@@ -111,8 +111,15 @@ export async function printReport(data,view) {
   await Promise.all([document.fonts.load('10pt Deva'),document.fonts.load('bold 10pt Deva')]);
   window.print();
 }
-export async function pdfReport(data,view) {
-  downloadReport(await createForms(data,view,false),view,data.month,'pdf');
+export async function pdfReport(data,view,week='all') {
+  let period=data.month;
+  if(view==='diary'&&week!=='all') {
+    const index=Number(week)-1;
+    if(!data.calendar[index]) throw Error('Choose a week in the loaded month.');
+    data={...data,calendar:[data.calendar[index]]};
+    period+='-Week-'+(index+1);
+  }
+  downloadReport(await createForms(data,view,false),view,period,'pdf');
 }
 function downloadReport(blob,view,month,ext) {
   const a=document.createElement('a');
@@ -141,7 +148,8 @@ export async function excelReport(data,view) {
     const sh=wb.addWorksheet(p.name,{pageSetup:{paperSize:9,orientation:ta?'portrait':'landscape',
       fitToPage:true,fitToWidth:1,fitToHeight:ta?0:1,horizontalCentered:true,
       margins:{left:.3,right:.3,top:.35,bottom:.35,header:.1,footer:.1}}});
-    if(!ta) sh.views=[{showGridLines:false}];
+    if(ta) sh.headerFooter.oddFooter='&CPage &P of &N';
+    else sh.views=[{showGridLines:false}];
     sh.columns=p.widths.map(w=>({width:w*(ta?1.22:1.8)}));
     const cell=(row,col,value,width=1,height=1,bold=false,border=false,left=false)=>{
       if(width>1||height>1) sh.mergeCells(row,col,row+height-1,col+width-1);

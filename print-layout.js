@@ -273,6 +273,11 @@ function draw(layout,pages,type,output) {
       }
       top=y.at(-1);
     }
+    if(layout===TA) {
+      const footer=`Page ${i+1} of ${pages.length}`,size=9;
+      const length=type.measure(footer,false)*size;
+      output.text(footer,(x[0]+x.at(-1)-length)/2,layout.top+layout.height+16,size,false,length);
+    }
   }
 }
 
